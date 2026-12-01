@@ -175,7 +175,7 @@ The full list of sources, record by record, is on the site under *About & all so
 
 Forensic Architecture's investigation was commissioned by the village of al-Araqib and made with Zochrot, Public Lab and the families of the village. This timeline is a student reading of that work, not part of it. Where an answer to the four questions is our own interpretation rather than a documented fact, it is written as such.
 
-Made by Group 02, "The documenters", Practice Atlas, Elisava MAIAD, December 2026.
+Made by Group 02, "The documenters": **Lídia Puig Ruiz**, **Riccardo Pantanali** and **Oli Kantar**. Practice Atlas, Elisava MAIAD, December 2026.
 
 ## Licence
 
