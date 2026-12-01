@@ -1,0 +1,1379 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ground Truth Timeline</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: two calm columns on black. Left: the record you are reading, then the four questions.
+   Right: the land and its record, redrawn for that date. Bottom: one thin line of dated records. */
+:root {
+  --bg: #000000;
+  --surface: #0C0C0E;
+  --surface-2: #141417;
+  --line: #222226;
+  --line-2: #34343A;
+  --fg: #EDEDEA;
+  --fg-2: #B4B4AF;
+  --fg-3: #7C7C78;
+  --ground: #9A9A94;
+  --blue: #FF4538;
+  --blue-dim: rgba(255,69,56,.16);
+  --f-sans: "Geist", "Helvetica Neue", Arial, sans-serif;
+  --f-mono: "Geist Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font-family: var(--f-sans); font-size: 15px; line-height: 1.6; letter-spacing: -0.005em;
+  -webkit-font-smoothing: antialiased;
+  display: grid;
+  grid-template-columns: minmax(380px, 460px) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "head head" "panel map" "track track";
+  overflow: hidden;
+}
+a { color: inherit; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
+a:hover { color: var(--blue); text-decoration-color: var(--blue); }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 4px; }
+.label { font-size: 12px; font-weight: 500; color: var(--fg-3); letter-spacing: 0; }
+.mono { font-family: var(--f-mono); }
+
+/* ---------- header ---------- */
+header {
+  grid-area: head; display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between;
+  padding-block: 20px; padding-left: max(28px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px));
+  border-bottom: 1px solid var(--line);
+}
+.brand { display: flex; align-items: baseline; gap: 12px; min-width: 0; flex-wrap: wrap; }
+.brand b { font-weight: 600; font-size: 18px; letter-spacing: -0.02em; }
+.brand span { color: var(--fg-3); font-size: 15px; }
+.qnav { display: flex; flex-wrap: wrap; gap: 6px; }
+.qnav button, .btn {
+  font: inherit; font-size: 13px; font-weight: 500; color: var(--fg-2); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; cursor: pointer; text-decoration: none; white-space: nowrap;
+}
+.qnav button:hover, .btn:hover { color: var(--fg); border-color: var(--line-2); }
+.qnav button b { color: var(--blue); font-weight: 600; margin-right: 6px; font-variant-numeric: tabular-nums; }
+.lenses { display: flex; flex-wrap: wrap; gap: 2px; padding: 4px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
+.lenses button { font: inherit; font-size: 14px; font-weight: 500; color: var(--fg-2); background: transparent; border: 0; border-radius: 999px; padding: 6px 14px; cursor: pointer; white-space: nowrap; transition: background .2s, color .2s; }
+.lenses button i { font-style: normal; color: var(--fg-3); margin-right: 7px; font-variant-numeric: tabular-nums; }
+.lenses button:hover { color: var(--fg); background: var(--surface-2); }
+.lenses button[aria-pressed="true"] { background: var(--fg); color: #000; }
+.lenses button[aria-pressed="true"] i { color: #000; opacity: .7; }
+.btn.primary { color: #000; background: var(--blue); border-color: var(--blue); }
+.btn.primary:hover { color: #000; background: #FF6A5F; }
+
+/* ---------- reading panel ---------- */
+#panel {
+  grid-area: panel; min-height: 0; overflow-y: auto; border-right: 1px solid var(--line);
+  padding: 16px 28px 40px; display: grid; gap: 14px; align-content: start;
+  scrollbar-width: thin; scrollbar-color: var(--line-2) transparent;
+}
+.kicker { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--fg-3); }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line-2); color: var(--fg-2); }
+.pill.fa { border-color: var(--fg-3); color: var(--fg); }
+.pill.ctx { border-style: dashed; }
+.date { font-size: 36px; font-weight: 600; line-height: 1.05; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; margin: 0; }
+.sub { font-size: 13.5px; color: var(--fg-3); margin-top: 2px; }
+#p-title { font-size: 19px; font-weight: 600; line-height: 1.3; letter-spacing: -0.015em; margin: 0; text-wrap: balance; }
+#p-text { color: var(--fg-2); margin: 0; font-size: 15.5px; line-height: 1.7; }
+.head-block { display: grid; gap: 8px; }
+.figure { margin: 0; display: grid; gap: 8px; }
+.ph { aspect-ratio: 16 / 10; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.ph img, .ph svg { display: block; width: 100%; height: 100%; object-fit: cover; }
+.figure figcaption { font-size: 12.5px; color: var(--fg-3); line-height: 1.5; }
+.datum { display: flex; gap: 14px; align-items: baseline; padding: 16px 18px; background: var(--surface); border-radius: 10px; border: 1px solid var(--line); }
+.datum .n { font-size: 30px; font-weight: 600; letter-spacing: -0.02em; color: var(--blue); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.datum .u { font-size: 14px; color: var(--fg-2); line-height: 1.4; }
+.navrow { display: flex; gap: 8px; }
+
+.questions { display: grid; border-top: 1px solid var(--line); }
+.qrow { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 3px 8px; padding: 8px 0; border-bottom: 1px solid var(--line); transition: opacity .25s; }
+.qrow .n { font-size: 12px; color: var(--fg-3); padding-top: 1px; font-variant-numeric: tabular-nums; }
+.qrow h3 { margin: 0; font-size: 12.5px; font-weight: 500; color: var(--fg-3); }
+.qrow .ans { grid-column: 2; display: grid; gap: 6px; }
+.qrow .ans p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--fg); }
+.qrow .ans .chip { display: inline-block; margin-right: 6px; padding: 1px 8px; font-size: 12.5px; vertical-align: 1px; }
+.qrow.cant .ans p { padding-left: 10px; border-left: 2px dotted var(--fg-3); }
+.questions.lensed .qrow { opacity: .32; }
+.questions.lensed .qrow.focus { opacity: 1; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: 13px; padding: 4px 10px; border-radius: 6px; background: var(--surface-2); color: var(--fg); border: 1px solid var(--line); }
+.chip.v { border-color: var(--fg-3); color: var(--fg); background: transparent; }
+.sect { display: grid; gap: 10px; }
+.sect h4 { margin: 0; font-size: 13px; font-weight: 600; color: var(--fg-2); }
+ul.media { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+ul.media li a { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 12px; align-items: start; padding: 10px 10px; border-radius: 8px; text-decoration: none; }
+ul.media li a:hover { background: var(--surface); color: var(--fg); }
+ul.media .t { font-family: var(--f-mono); font-size: 10.5px; text-align: center; padding: 3px 0; border-radius: 4px; border: 1px solid var(--line-2); color: var(--fg-2); margin-top: 2px; }
+ul.media .t.video { border-color: var(--fg-2); color: var(--fg); }
+ul.media .t.fa { background: var(--surface-2); border-color: var(--line-2); color: var(--fg); }
+ul.media .l { font-size: 14px; line-height: 1.45; color: var(--fg); }
+ul.media .by { display: block; font-size: 12.5px; color: var(--fg-3); margin-top: 2px; }
+.hint { margin: -4px 0 0; font-size: 12.5px; color: var(--fg-3); }
+.srcs { font-size: 13px; color: var(--fg-3); line-height: 1.7; }
+.srcs a { color: var(--fg-2); }
+
+/* ---------- map column ---------- */
+#mapcol { grid-area: map; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 14px; padding: 20px 24px 16px; }
+.mapbox { position: relative; min-height: 0; border: 1px solid var(--line); border-radius: 12px; background: #050506; overflow: hidden; }
+#map { display: block; width: 100%; height: 100%; }
+.overlay-tl { position: absolute; top: 14px; left: 16px; display: grid; gap: 2px; pointer-events: none; }
+.overlay-tl .y { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.overlay-tl .t { font-size: 12px; color: var(--fg-3); }
+.ladder { position: absolute; top: 14px; right: 14px; display: grid; gap: 4px; padding: 10px; background: rgba(12,12,14,.82); border: 1px solid var(--line); border-radius: 10px; backdrop-filter: blur(6px); }
+.ladder .label { margin-bottom: 4px; }
+.rung { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--fg-3); transition: color .3s; }
+.rung i { width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--line-2); transition: background .3s, border-color .3s; }
+.rung.on { color: var(--fg); }
+.rung.on i { background: var(--blue); border-color: var(--blue); }
+.legend { position: absolute; left: 16px; bottom: 12px; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--fg-3); pointer-events: none; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 14px; height: 2px; display: inline-block; }
+.under { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(220px, .9fr); gap: 16px; align-items: stretch; }
+.read { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: grid; gap: 4px; align-content: start; min-width: 0; }
+.read p { margin: 0; font-size: 14px; line-height: 1.5; }
+.read.mem .label { color: var(--blue); }
+.read.mem p { color: #FFC9C4; }
+.spark { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; }
+.spark .v { font-size: 26px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.spark .v small { display: block; font-size: 12px; font-weight: 400; color: var(--fg-3); margin-top: 4px; letter-spacing: 0; }
+#spark { width: 100%; height: 46px; display: block; overflow: visible; }
+
+/* map layers */
+.L { transition: opacity .55s ease; }
+.L.off { opacity: 0; }
+.m-grid { stroke: #111114; }
+.m-base { stroke: #1F1F24; fill: none; }
+.m-ground { stroke: #C8C8C2; fill: none; stroke-width: 1.3; }
+.m-ground-f { fill: var(--ground); }
+.m-off { stroke: var(--fg); fill: none; }
+.m-blue { stroke: var(--blue); fill: none; }
+.m-blue-f { fill: var(--blue); }
+.t-off, .t-blue, .t-g { font-family: var(--f-sans); font-size: 13px; font-weight: 500; letter-spacing: 0; }
+.t-off { fill: var(--fg); }
+.t-blue { fill: var(--blue); }
+.t-g { fill: var(--fg-3); font-weight: 400; }
+
+/* ---------- timeline track ---------- */
+#track-wrap { grid-area: track; border-top: 1px solid var(--line); position: relative; background: var(--bg); }
+#track { overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; overscroll-behavior-x: contain; }
+.rail { display: flex; align-items: flex-end; position: relative; padding-top: 34px; width: max-content; }
+.rail::after { content: ""; position: absolute; left: 0; right: 0; bottom: 20px; height: 1px; background: var(--line-2); }
+.spacer { flex: none; width: calc(50vw - 92px); }
+.card { flex: none; width: 184px; display: grid; position: relative; background: none; border: 0; padding: 0; color: inherit; text-align: left; font: inherit; cursor: pointer; opacity: .72; transition: opacity .3s; }
+.card:hover { opacity: 1; }
+.card.active { opacity: 1; }
+.card .thumb { height: 92px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); background: var(--surface); position: relative; }
+.card.active .thumb { border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue); }
+.card .thumb img, .card .thumb svg { width: 100%; height: 100%; object-fit: cover; display: block; }
+.card .thumb img { filter: grayscale(1) contrast(1.05) brightness(.85); transition: filter .4s; }
+.card.active .thumb img, .card:hover .thumb img { filter: none; }
+.card .prov { position: absolute; right: 6px; top: 6px; max-width: calc(100% - 48px); font-size: 10.5px; line-height: 1.3; padding: 2px 6px; border-radius: 4px; background: rgba(0,0,0,.74); color: var(--fg-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card .prov.photo { color: var(--fg); }
+.card .thumb:not(:has(.badge)) .prov { max-width: calc(100% - 12px); }
+.card .badge { position: absolute; top: 6px; left: 6px; font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 999px; background: rgba(0,0,0,.72); color: var(--fg); border: 1px solid var(--line-2); }
+.card .meta { padding: 8px 2px 0; display: grid; gap: 2px; align-content: start; height: 74px; overflow: hidden; }
+.card .d { font-size: 12px; color: var(--fg-3); font-variant-numeric: tabular-nums; display: flex; justify-content: space-between; gap: 8px; }
+.card .d b { font-weight: 500; color: var(--fg-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 55%; }
+.card.active .d { color: var(--fg); }
+.card .ti { font-size: 13px; line-height: 1.35; font-weight: 500; color: var(--fg-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.card.active .ti { color: var(--fg); }
+.card.lensed .ti { -webkit-line-clamp: 3; font-size: 12.5px; font-weight: 400; color: var(--fg); }
+.card .era-tag { position: absolute; top: -26px; left: 0; font-size: 12px; font-weight: 600; color: var(--fg); white-space: nowrap; letter-spacing: -0.005em; }
+.card.era-start::before { content: ""; position: absolute; left: -21px; top: -30px; bottom: 20px; width: 1px; background: var(--line-2); }
+.card .pin { height: 30px; position: relative; }
+.card .pin .dot { position: absolute; left: 12px; bottom: 15px; width: 11px; height: 11px; border-radius: 50%; background: var(--bg); z-index: 1; }
+.k-state { border: 1.5px solid var(--fg); }
+.k-community { background: var(--blue) !important; }
+.k-research { border: 1.5px solid var(--blue); }
+.k-legal { background: var(--fg) !important; }
+.k-public { background: var(--fg-3) !important; }
+.card.active .pin .dot { box-shadow: 0 0 0 4px var(--bg), 0 0 0 5.5px var(--blue); }
+.gap { flex: none; width: 40px; height: 30px; position: relative; }
+.gap span { position: absolute; bottom: 2px; left: 0; right: 0; text-align: center; font-size: 10.5px; color: var(--fg-3); font-variant-numeric: tabular-nums; }
+.track-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 28px; align-items: center; padding: 12px max(24px, env(safe-area-inset-right, 0px)) 0 max(24px, env(safe-area-inset-left, 0px)); }
+.axis { position: relative; height: 30px; cursor: pointer; }
+.axis .base { position: absolute; left: 0; right: 0; top: 9px; height: 1px; background: var(--line-2); }
+.axis .tick { position: absolute; top: 5px; width: 1px; height: 9px; background: var(--fg-3); pointer-events: none; }
+.axis .tick.on { background: var(--blue); width: 3px; height: 15px; top: 2px; margin-left: -1px; border-radius: 2px; }
+.axis .yr { position: absolute; top: 15px; font-size: 10.5px; color: var(--fg-3); transform: translateX(-50%); font-variant-numeric: tabular-nums; pointer-events: none; }
+.axis .yr:first-of-type { transform: none; }
+.track-legend { display: flex; gap: 6px 14px; flex-wrap: wrap; font-size: 12px; color: var(--fg-3); }
+.track-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.track-legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.lens-note { font-size: 12.5px; color: var(--fg); }
+.lens-note b { font-weight: 600; }
+.centre { position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: linear-gradient(to bottom, transparent, var(--blue-dim), transparent); pointer-events: none; }
+
+/* ---------- intro ---------- */
+.intro { position: fixed; inset: 0; z-index: 25; display: grid; place-items: center; overflow-y: auto; padding-block: max(24px, env(safe-area-inset-top, 0px)) 24px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); background: rgba(0,0,0,.82); backdrop-filter: blur(4px); }
+.intro[hidden] { display: none; }
+.intro-in { max-width: 600px; width: 100%; display: grid; gap: 18px; background: var(--surface); border: 1px solid var(--line-2); border-radius: 16px; padding: clamp(22px, 4vw, 36px); }
+.intro h2 { margin: 0; font-size: clamp(28px, 3vw, 40px); font-weight: 600; letter-spacing: -0.03em; line-height: 1.08; }
+.intro p { margin: 0; font-size: 16px; line-height: 1.65; color: var(--fg-2); }
+.howto { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 14px; color: var(--fg); }
+.howto li { display: flex; gap: 10px; align-items: baseline; }
+.howto li::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--blue); flex: none; transform: translateY(-2px); }
+kbd { font-family: var(--f-mono); font-size: 12px; padding: 1px 6px; border: 1px solid var(--line-2); border-radius: 4px; background: var(--surface-2); }
+.intro-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.intro .btn { font-size: 14px; padding: 9px 16px; }
+
+/* ---------- lens list ---------- */
+#lensview { position: fixed; inset: 0; z-index: 31; background: rgba(0,0,0,.8); overflow-y: auto; padding-block: max(32px, env(safe-area-inset-top, 0px)) 32px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+#lensview .in { max-width: 900px; margin: 0 auto; background: var(--surface); border: 1px solid var(--line-2); border-radius: 16px; padding: clamp(20px, 4vw, 36px); display: grid; gap: 20px; }
+#lensview h2 { margin: 0; font-size: 28px; font-weight: 600; letter-spacing: -0.02em; }
+#lensview h3 { margin: 18px 0 4px; font-size: 13px; font-weight: 600; color: var(--fg-2); }
+.lrow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 16px; width: 100%; text-align: left; font: inherit; color: inherit; background: none; border: 0; border-top: 1px solid var(--line); padding: 12px 4px; cursor: pointer; border-radius: 6px; }
+.lrow:hover { background: var(--surface-2); }
+.lrow .ld { font-size: 13px; color: var(--fg-3); font-variant-numeric: tabular-nums; }
+.lrow .lt { font-size: 13px; color: var(--fg-3); display: block; margin-bottom: 2px; }
+.lrow .la { font-size: 15px; line-height: 1.5; color: var(--fg); }
+.lens-note button { font: inherit; color: var(--fg); background: none; border: 0; border-bottom: 1px solid var(--blue); padding: 0; cursor: pointer; margin: 0 4px; }
+
+/* ---------- archive overlay ---------- */
+#arch { position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,.8); overflow-y: auto; padding-block: max(32px, env(safe-area-inset-top, 0px)) 32px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+#arch .in { max-width: 980px; margin: 0 auto; background: var(--surface); border: 1px solid var(--line-2); border-radius: 16px; padding: clamp(20px, 4vw, 40px); display: grid; gap: 32px; }
+#arch h2 { margin: 0; font-size: 30px; font-weight: 600; letter-spacing: -0.02em; }
+#arch h3 { margin: 0 0 10px; font-size: 14px; font-weight: 600; color: var(--blue); }
+#arch p { margin: 0; color: var(--fg-2); }
+#arch .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
+#arch ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 14px; }
+#arch li { color: var(--fg-2); }
+#arch li small { color: var(--fg-3); display: block; font-size: 12.5px; }
+#arch .facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 18px; font-size: 14px; }
+#arch .facts dt { color: var(--fg-3); }
+#arch .facts dd { margin: 0; color: var(--fg); }
+.swatch { display: inline-block; width: 16px; height: 2px; vertical-align: middle; margin-right: 8px; }
+
+/* ---------- small screens ---------- */
+@media (max-width: 980px) {
+  html, body { height: auto; }
+  body { display: flex; flex-direction: column; overflow: visible; }
+  header { order: 0; } #mapcol { order: 1; } #track-wrap { order: 2; } #panel { order: 3; }
+  header { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  #mapcol { padding: 16px max(16px, env(safe-area-inset-right, 0px)) 12px max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; }
+  .mapbox { aspect-ratio: 800 / 560; }
+  .ladder { position: static; grid-template-columns: repeat(3, minmax(0, 1fr)); border-radius: 0; border: 0; border-top: 1px solid var(--line); background: transparent; backdrop-filter: none; padding: 10px 0 0; }
+  .ladder .label { grid-column: 1 / -1; }
+  .legend { position: static; padding: 8px 0 0; }
+  .mapbox { display: flex; flex-direction: column; }
+  .under { grid-template-columns: minmax(0, 1fr); }
+  #panel { border: 0; border-top: 1px solid var(--line); overflow: visible; padding: 24px max(16px, env(safe-area-inset-right, 0px)) 40px max(16px, env(safe-area-inset-left, 0px)); }
+  .qnav { display: none; }
+  .track-top { grid-template-columns: minmax(0, 1fr); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .lenses { border-radius: 14px; }
+  #arch .cols { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 980px) { .mapbox { aspect-ratio: auto; } #map { aspect-ratio: 800 / 560; height: auto; } .overlay-tl { position: absolute; } }
+@media (min-width: 981px) and (max-height: 880px) {
+  body { grid-template-columns: minmax(380px, 520px) minmax(0, 1fr); }
+  .date { font-size: 30px; }
+  #p-title { font-size: 17.5px; }
+  .sub { display: none; }
+  .qrow .ans p { font-size: 14.5px; line-height: 1.45; }
+  .card .thumb { height: 72px; }
+  .card .meta { height: 62px; }
+  .rail { padding-top: 30px; }
+}
+@media (prefers-reduced-motion: reduce) { .L, .card, .rung, .rung i, .qrow, .card .thumb img { transition: none; } }
+</style>
+
+<header>
+  <div class="brand"><b>Ground Truth</b><span>al-Araqib</span></div>
+  <div class="lenses" role="group" aria-label="Read every record through one question">
+    <button type="button" data-lens="1" aria-pressed="false"><i>1</i>Who documents?</button>
+    <button type="button" data-lens="2" aria-pressed="false"><i>2</i>From where?</button>
+    <button type="button" data-lens="3" aria-pressed="false"><i>3</i>With what tools?</button>
+    <button type="button" data-lens="4" aria-pressed="false"><i>4</i>Who can't?</button>
+  </div>
+  <div style="display:flex;gap:6px"><button class="btn" type="button" id="intro-open" aria-label="How to read this timeline">?</button><button class="btn" type="button" id="arch-open">About &amp; all sources</button></div>
+</header>
+
+<main id="panel" aria-live="polite">
+  <div class="head-block">
+    <div class="kicker"><span id="p-idx">1 of 44</span><span class="pill" id="p-kind">State record</span><span id="p-tags"></span></div>
+    <div><h1 class="date" id="p-date">1858</h1><div class="sub" id="p-sub"></div></div>
+    <h2 id="p-title"></h2>
+  </div>
+  <section class="questions" id="qs" aria-label="The four questions">
+    <div class="qrow" data-q="1"><span class="n">01</span><h3>Who documents?</h3><div class="ans"><p id="a1"></p></div></div>
+    <div class="qrow" data-q="2"><span class="n">02</span><h3>From where?</h3><div class="ans"><p id="a2"></p></div></div>
+    <div class="qrow" data-q="3"><span class="n">03</span><h3>With what tools?</h3><div class="ans"><p id="a3"></p></div></div>
+    <div class="qrow cant" data-q="4"><span class="n">04</span><h3>Who can't?</h3><div class="ans"><p id="a4"></p></div></div>
+  </section>
+  <p id="p-text"></p>
+  <div class="navrow"><button class="btn" type="button" id="prev">← Earlier</button><button class="btn" type="button" id="next">Later →</button></div>
+  <section class="sect"><h4>Watch, look, read</h4><ul class="media" id="p-media"></ul></section>
+  <section class="sect"><h4>Sources for this record</h4><p class="hint">Where the facts above come from.</p><div class="srcs" id="p-src"></div></section>
+</main>
+
+<section id="mapcol" aria-label="The land and its record at the selected date">
+  <div class="mapbox">
+    <svg id="map" viewBox="0 0 800 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Schematic map of al-Araqib; layers change with the selected date."></svg>
+    <div class="overlay-tl"><span class="y" id="m-year">1858</span><span class="t">al-ʿArāqīb · schematic map, not to scale</span></div>
+    <div class="ladder" aria-label="From where: vantage of this record">
+      <span class="label">From where</span>
+      <div class="rung" data-v="ORBIT"><i></i>Orbit</div>
+      <div class="rung" data-v="AIR"><i></i>Aircraft</div>
+      <div class="rung" data-v="KITE"><i></i>Kite</div>
+      <div class="rung" data-v="GROUND"><i></i>Ground</div>
+      <div class="rung" data-v="BELOW"><i></i>Below ground</div>
+      <div class="rung" data-v="PAPER"><i></i>Paper &amp; archive</div>
+    </div>
+    <div class="legend" aria-hidden="true">
+      <span><i style="background:var(--ground)"></i>On the land</span>
+      <span><i style="background:var(--fg)"></i>Official record</span>
+      <span><i style="background:var(--blue)"></i>Counter-record</span>
+    </div>
+  </div>
+  <div class="under">
+    <div class="read"><span class="label">Official record says</span><p id="r-off"></p></div>
+    <div class="read mem"><span class="label">Memory &amp; counter-record say</span><p id="r-mem"></p></div>
+    <div class="spark"><div class="v" id="sp-v">0<small>demolitions</small></div><svg id="spark" viewBox="0 0 400 46" preserveAspectRatio="none" aria-label="Cumulative demolitions since 27 July 2010"></svg></div>
+  </div>
+</section>
+
+<div id="track-wrap">
+  <div class="track-top">
+    <div class="axis" id="axis" role="slider" tabindex="0" aria-label="Time axis, 1858 to 2026" aria-valuemin="1858" aria-valuemax="2026" aria-valuenow="1858"><div class="base"></div></div>
+    <div class="track-legend" id="track-legend"><span><i class="k-state"></i>State</span><span><i class="k-community"></i>Community</span><span><i class="k-research"></i>Research &amp; art</span><span><i class="k-legal"></i>Court</span><span><i class="k-public"></i>Press &amp; public</span></div>
+  </div>
+  <div class="centre" aria-hidden="true"></div>
+  <div id="track" tabindex="0" aria-label="Timeline. Scroll sideways or use the arrow keys."><div class="rail" id="rail"></div></div>
+</div>
+
+<div class="intro" id="intro" role="dialog" aria-modal="true" aria-label="How to read this timeline">
+  <div class="intro-in">
+    <span class="label">Practice Atlas · reading Forensic Architecture's investigation</span>
+    <h2>Who documents al-Araqib?</h2>
+    <p>For seventy years the state held the view from above and the official record of this Bedouin village. These 44 records run from an Ottoman land register to kite cameras flown by the village's children, and each one is asked the same four questions.</p>
+    <ul class="howto">
+      <li><span>Press <kbd>←</kbd> <kbd>→</kbd> or scroll sideways to move through time.</span></li>
+      <li><span>Pick a question at the top to read every record through it.</span></li>
+      <li><span>The map redraws the land and its record for each date.</span></li>
+    </ul>
+    <div class="intro-actions"><button class="btn primary" type="button" id="intro-start">Start in 1858</button><button class="btn" type="button" id="intro-jump">Jump to the kite cameras, 2016</button></div>
+  </div>
+</div>
+
+<div id="lensview" hidden role="dialog" aria-modal="true" aria-labelledby="lens-h">
+  <div class="in">
+    <div style="display:flex;justify-content:space-between;gap:16px;align-items:start;flex-wrap:wrap">
+      <div style="display:grid;gap:6px"><span class="label">One question, every record, in order</span><h2 id="lens-h"></h2></div>
+      <button class="btn" type="button" id="lens-close">Close</button>
+    </div>
+    <div id="lens-list"></div>
+  </div>
+</div>
+
+<div id="arch" hidden role="dialog" aria-modal="true" aria-labelledby="arch-h">
+  <div class="in">
+    <div style="display:flex;justify-content:space-between;gap:16px;align-items:start;flex-wrap:wrap">
+      <div style="display:grid;gap:6px"><span class="label">Everything on Forensic Architecture's investigation page, plus outside sources</span><h2 id="arch-h">FA archive &amp; sources</h2></div>
+      <button class="btn" type="button" id="arch-close">Close</button>
+    </div>
+    <div class="cols">
+      <div>
+        <h3>The investigation</h3>
+        <dl class="facts">
+          <dt>Title</dt><dd><a href="https://forensic-architecture.org/investigation/destruction-and-return-in-al-araqib" target="_blank" rel="noopener">Destruction and Return in al-Araqib</a></dd>
+          <dt>Incident</dt><dd>1 Jan 2010 – ongoing</dd>
+          <dt>Published</dt><dd>27 June 2017; updates 1 Jan 2016, 26 Sep 2018, 6 Oct 2021</dd>
+          <dt>Commissioned by</dt><dd>The village of al-Araqib</dd>
+          <dt>Additional funding</dt><dd>None</dd>
+          <dt>Forums</dt><dd>'Ground Truth' citizens' tribunal; District Court, Beer Sheva</dd>
+          <dt>Platform</dt><dd><a href="http://www.naqab.org/" target="_blank" rel="noopener">naqab.org</a></dd>
+          <dt>Films</dt><dd><a href="https://vimeo.com/223268224" target="_blank" rel="noopener">2017 film, 15:13</a> · <a href="https://vimeo.com/291691149" target="_blank" rel="noopener">Turner Prize edit, 2018</a></dd>
+        </dl>
+      </div>
+      <div>
+        <h3>FA's own numbers</h3>
+        <p>FA's abstract says the village has been demolished "over 120 times since 1954"; its main text says "over 170 times over the past sixty years". News counts start on 27 July 2010 and reach 244 by 24 Dec 2025. This timeline's chart uses the dated news counts.</p>
+      </div>
+      <div>
+        <h3>Methodologies</h3>
+        <ul>
+          <li><a href="https://forensic-architecture.org/methodology/ground-truth" target="_blank" rel="noopener">Ground Truth</a><small>Anchoring a representation to its source: checking image pixels against the ground.</small></li>
+          <li><a href="https://forensic-architecture.org/methodology/photogrammetry" target="_blank" rel="noopener">Photogrammetry</a><small>3D terrain from overlapping kite photos.</small></li>
+          <li><a href="https://forensic-architecture.org/methodology/remote-sensing" target="_blank" rel="noopener">Remote Sensing</a><small>1945 RAF film to today's satellites.</small></li>
+          <li><a href="https://forensic-architecture.org/methodology/geolocation" target="_blank" rel="noopener">Geolocation</a></li>
+          <li><a href="https://forensic-architecture.org/methodology/interactive-platforms" target="_blank" rel="noopener">Software development (interactive platform)</a></li>
+          <li><a href="https://forensic-architecture.org/methodology/fieldwork" target="_blank" rel="noopener">Fieldwork</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Collaborators</h3>
+        <ul>
+          <li><a href="https://zochrot.org/" target="_blank" rel="noopener">Zochrot</a></li>
+          <li><a href="https://activestills.org/" target="_blank" rel="noopener">Activestills</a></li>
+          <li>Michael Sfard Law Office</li>
+          <li><a href="http://carmelpomerantz.com/" target="_blank" rel="noopener">Carmel Pomerantz</a></li>
+          <li>Association of Unrecognised Villages</li>
+          <li><a href="https://www.dukium.org/" target="_blank" rel="noopener">Negev Coexistence Forum for Civil Equality (NCF)</a></li>
+          <li><a href="https://publiclab.org/" target="_blank" rel="noopener">Public Lab</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Team</h3>
+        <ul id="team"></ul>
+      </div>
+      <div>
+        <h3>FA images (open on FA's site)</h3>
+        <ul id="fa-imgs"></ul>
+      </div>
+      <div>
+        <h3>Exhibitions (21)</h3>
+        <ul id="exh"></ul>
+      </div>
+      <div>
+        <h3>Events, publications, press</h3>
+        <ul id="evs"></ul>
+      </div>
+      <div>
+        <h3>How to read the map</h3>
+        <ul>
+          <li><span class="swatch" style="background:var(--ground)"></span>Grey: what is on the land.</li>
+          <li><span class="swatch" style="background:var(--fg)"></span>White: the official record.</li>
+          <li><span class="swatch" style="background:var(--blue)"></span>Blue: the counter-record.</li>
+          <li>The map is a schematic drawn for this project. Positions are illustrative and not georeferenced.</li>
+          <li>Image–date rule: every photograph on a card was taken at the date of its record (the 27 July 2010 card uses a photo from four days later, and says so). Where no image exists from that time, the card shows a diagram drawn in the documentation medium of that period, labelled "Diagram".</li>
+          <li>Items marked "context" come from outside FA's page. No standalone audio recording was found; testimony audio is in the films.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Open-licence image credits</h3>
+        <ul id="credits"></ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const W = "https://commons.wikimedia.org/wiki/File:";
+  const FA = "https://forensic-architecture.org/investigation/destruction-and-return-in-al-araqib";
+  const FAI = "https://content.forensic-architecture.org/wp-content/uploads/2018/09/";
+  const FAX = "https://forensic-architecture.org/programme/exhibitions/";
+  const FAE = "https://forensic-architecture.org/programme/events/";
+  const M = (k, l, u, by) => ({ k, l, u, by });
+  const FAIMG = {
+    composite: M("fa", "FA image: 1945 RAF photo combined with 2016–18 kite point clouds", FAI + "Ground-Truth_1-scaled.jpg", "Forensic Architecture, Zochrot, Public Lab, Aziz al-Turi, Nuri al-Uqbi, Debby Farber, Ariel Caine, Hagit Keysar"),
+    cistern: M("fa", "FA image: kite camera over the Cistern of Muhammad Ibn Salame al-Uqbi, Nov 2016", FAI + "Ground-Truth_2-scaled.jpg", "Forensic Architecture"),
+    kites: M("fa", "FA image: children fly kite cameras at the edge of the al-Turi cemetery, Jan 2016", FAI + "Ground-Truth_3.jpg", "Forensic Architecture"),
+    well: M("fa", "FA image: point cloud of the well of Awimer Salman Abu Medigam, Sep 2016", FAI + "Ground-Truth_4-scaled.jpg", "Forensic Architecture"),
+    stone: M("fa", "FA image: point-cloud terrain toward the stone house of Al Malahi Salman (Abu Zayd)", FAI + "Ground-Truth-pointcloud-3-scaled.jpg", "Forensic Architecture, 2016"),
+    hall: M("fa", "FA image: the temporary hall of the Ground Truth forum", FAI + "groundtruth02.jpg", "Forensic Architecture")
+  };
+  const E = [
+    { t: 1858, date: "1858", sub: "Ottoman Empire", kind: "state", ctx: 1,
+      title: "The Ottoman Land Code opens a land register",
+      text: "Land must now be written into the Tabu register to be owned. Bedouin land in the Naqab is held by custom, farming and burial, and most of it is never registered.",
+      glyph: "register", n: "Tabu", u: "the register that later decides ownership",
+      who: "The Ottoman state, through its land registry and tax collectors.",
+      where: ["PAPER"], whereText: "Offices in provincial towns, far from the tents and fields.",
+      tools: ["Land register", "Tithe and tax rolls"],
+      cant: "Families whose ownership lived in custom and use. Unregistered land becomes the gap the state later fills.",
+      off: "Ownership exists only if it is written in the register.", mem: "Tribal land known by family, boundary stones and harvests.",
+      media: [M("doc", "Ottoman Land Code of 1858", "https://en.wikipedia.org/wiki/Ottoman_Land_Code_of_1858", "Wikipedia")],
+      src: [["Wikipedia", "https://en.wikipedia.org/wiki/Ottoman_Land_Code_of_1858"]] },
+    { t: 1914, date: "1914", sub: "al-Tūri family", kind: "community",
+      title: "First burials in the al-Tūri cemetery",
+      text: "The family begins to bury its dead on a hill at al-Araqib. A century later FA and the family's lawyers will make this cemetery the key evidence that people lived here before the state.",
+      glyph: "grave",
+      n: "1914", u: "first burials (one source says 1907)",
+      who: "Nobody with a camera. The family records its presence in the ground itself.",
+      where: ["BELOW"], whereText: "Under the ground. The graves are the record.",
+      tools: ["Graves", "Headstones", "Family memory"],
+      cant: "No document exists, so this record cannot be filed in an office. It can only be visited.",
+      off: "Not marked as a settlement.", mem: "Generations buried on the family's land.",
+      media: [M("image", "The cemetery today (photo, February 2025)", W + "125663_the_bedouin_village_of_araqib_-_the_cemetery_PikiWiki_Israel.jpg", "Shlomo Rodded"), M("web", "al-Araqib village page", "https://www.zochrot.org/villages/village_details/52884/en", "Zochrot")],
+      src: [["Wikipedia", "https://en.wikipedia.org/wiki/Al-Araqeeb"], ["FA, update 6 Oct 2021", FA]] },
+    { t: 1921, date: "1921", sub: "British Mandate", kind: "state", ctx: 1,
+      title: "Mewat Land Ordinance: register or lose the land",
+      text: "The British set a deadline to register uncultivated 'dead' land (mawat). In 2012 an Israeli court will say the Bedouin knew this rule and did not register.",
+      glyph: "law", n: "1921", u: "registration deadline cited by the court in 2012",
+      who: "The British Mandate government.",
+      where: ["PAPER"], whereText: "Law books and land offices.",
+      tools: ["Ordinance", "Land registry"],
+      cant: "Families who farmed seasonally and filed no papers. A category on paper decides whether land is 'dead'.",
+      off: "Unregistered, uncultivated land can be classed as mawat.", mem: "Land farmed in rain years, grazed in dry years.",
+      media: [M("doc", "Court rejects 6 Bedouin Negev land lawsuits (2012)", "https://www.jpost.com/national-news/court-rejects-6-beduin-negev-land-lawsuits/article-262501", "Jerusalem Post")],
+      src: [["Jerusalem Post", "https://www.jpost.com/national-news/court-rejects-6-beduin-negev-land-lawsuits/article-262501"]] },
+    { t: 1942, date: "1940s", sub: "Survey of Palestine", kind: "state",
+      title: "The Survey of Palestine maps the Beersheba region",
+      text: "A 1:100,000 sheet prints tribal names and the word 'Cultivation' across the hills north of Beersheba. Tents are not drawn as villages.",
+      img: "media/survey-1940s.jpg", cap: "Survey of Palestine, Beersheba region, 1940s. Public domain", capu: W + "BeershevaRegion1940s.jpg",
+      n: "1:100,000", u: "map scale",
+      who: "Survey of Palestine, the British mapping department.",
+      where: ["GROUND", "PAPER"], whereText: "Field surveys, then drafting tables.",
+      tools: ["Topographic survey", "Printed map sheet"],
+      cant: "Tent settlements: the map writes a tribe's name over open land instead of placing a village symbol.",
+      off: "Tribal names and 'Cultivation' printed; no village symbol.", mem: "Tent clusters, fields, wells and the cemetery.",
+      media: [M("image", "Beersheba region map, 1940s (Wikimedia Commons)", W + "BeershevaRegion1940s.jpg", "Survey of Palestine")],
+      src: [["Wikimedia Commons", W + "BeershevaRegion1940s.jpg"]] },
+    { t: 1945.01, date: "5 Jan 1945", sub: "Royal Air Force", kind: "state", fa: 1,
+      title: "RAF aerial survey photographs the northern Naqab",
+      text: "Vertical photographs taken three years before the state of Israel. FA later reads the 'silver salt grains' of these images against today's ground to show continuous inhabitation.",
+      glyph: "aerial", n: "2,827", u: "RAF photographs in the Palestine survey",
+      who: "The Royal Air Force, for the British Mandate. The British also counted Bedouin tents from the air.",
+      where: ["AIR"], whereText: "A survey aircraft, looking straight down.",
+      tools: ["Vertical aerial camera", "Film negatives", "Tent counts"],
+      cant: "Bedouin life sits at the edges of the frames, slightly out of focus. Light tents fall near the threshold of detectability.",
+      off: "An RAF frame: fields visible from above.", mem: "Read by the families, and later FA, as proof of cultivation.",
+      media: [FAIMG.composite, M("doc", "Reconfiguring aerial invisibility (on the 1945 RAF photos)", "https://blackflash.ca/reconfiguring-aerial-invisibility-naqab-fazal-sheikhs-desert-bloom/", "Blackflash"), M("web", "Hebrew University aerial photography archive", "https://en.geography.huji.ac.il/node/33549", "HUJI"), M("doc", "Counting Nomads: British tent counts 1917–1948", "https://cris.huji.ac.il/en/publications/counting-nomads-british-census-attempts-and-tent-counts-of-the-ne/", "Frantzman, Levin, Kark")],
+      src: [["FA", FA], ["Blackflash", "https://blackflash.ca/reconfiguring-aerial-invisibility-naqab-fazal-sheikhs-desert-bloom/"]] },
+    { t: 1948.4, date: "1948", sub: "State of Israel", kind: "state", fa: 1,
+      title: "A new state, new maps",
+      text: "After the 1948 war most Bedouin of the northern Naqab are expelled; by 1953 about 90% of roughly 100,000 people are gone. FA: illegalisation cuts these villages off from infrastructure and erases them from maps.",
+      glyph: "erase", n: "90%", u: "of northern Naqab Bedouin expelled by 1953",
+      who: "The Israeli state and its mapping authorities.",
+      where: ["PAPER"], whereText: "New official maps.",
+      tools: ["Official maps", "Population registers"],
+      cant: "Refugees across new borders, and the unrecognised villages left off the maps.",
+      off: "No village at al-Araqib.", mem: "Families still on and around their land.",
+      media: [M("web", "Al-Araqeeb, history", "https://en.wikipedia.org/wiki/Al-Araqeeb", "Wikipedia")],
+      src: [["FA", FA], ["Wikipedia (citing Weizman)", "https://en.wikipedia.org/wiki/Al-Araqeeb"]] },
+    { t: 1951.85, date: "Nov 1951", sub: "Southern Command", kind: "state",
+      title: "The army moves the families off their land",
+      text: "Residents say they were told to leave for a short time and never allowed back. Army letters, secret for decades, show a planned operation under Moshe Dayan.",
+      glyph: "letter", n: "0", u: "written eviction orders handed to the families",
+      who: "The army, in internal letters. The families, in memory.",
+      where: ["PAPER", "GROUND"], whereText: "Closed military files on one side, spoken memory on the other.",
+      tools: ["Classified letters", "Oral testimony"],
+      cant: "The evicted families: with no written order, they had no paper to prove they were removed.",
+      off: "Families moved east, to an enclosed zone.", mem: "'Leave for a while': a temporary order that became permanent.",
+      media: [M("doc", "Algazi, Nomadizing the Bedouins, 1951–52 (open PDF)", "https://pure.mpg.de/pubman/item/item_3583149_1/component/file_3591261/Nomadizing%20the%20Bedouins%20Displacement%20Resistance%20and%20Patronage%20in%20the%20Northern%20Naqab%201951%2052.pdf", "Gadi Algazi")],
+      src: [["Algazi", "https://pure.mpg.de/pubman/item/item_3583149_1/component/file_3591261/Nomadizing%20the%20Bedouins%20Displacement%20Resistance%20and%20Patronage%20in%20the%20Northern%20Naqab%201951%2052.pdf"], ["Wikipedia", "https://en.wikipedia.org/wiki/Al-Araqeeb"]] },
+    { t: 1954, date: "1954", sub: "Ministry of Finance", kind: "legal",
+      title: "The land is confiscated under the 1953 law",
+      text: "The Land Acquisition Law lets the state take land not in its owners' possession on 1 April 1952. The owners were absent because they had been removed. FA's abstract counts demolitions from this year.",
+      glyph: "confiscate", n: "1 Apr 1952", u: "cut-off date for 'possession'",
+      who: "The Finance Ministry; the order is signed by Levi Eshkol.",
+      where: ["PAPER"], whereText: "A ministry signature.",
+      tools: ["Land Acquisition Law (1953)", "Confiscation order"],
+      cant: "The owners. The absence the state produced became the legal reason to take the land.",
+      off: "State land.", mem: "Our land, from which we were moved.",
+      media: [M("doc", "Court rejects al-Araqeeb claim (2023), on the 1954 confiscation", "https://www.middleeastmonitor.com/20230620-israel-court-rejects-al-araqeeb-claim-to-ownership-of-land/", "Middle East Monitor")],
+      src: [["Middle East Monitor", "https://www.middleeastmonitor.com/20230620-israel-court-rejects-al-araqeeb-claim-to-ownership-of-land/"], ["FA abstract", FA]] },
+    { t: 1998.5, date: "1998–2000", sub: "Return", kind: "community",
+      title: "Families return, rebuild and plant olive trees",
+      text: "Families build houses near the cemetery. The Israel Land Administration records this as illegal settlement and in 2000 a court bans entry.",
+      glyph: "house", n: "2 NIS", u: "per dunam: rent offered by the state and refused",
+      who: "The Israel Land Administration (inspection reports). The families (houses, trees).",
+      where: ["GROUND"], whereText: "On the land itself.",
+      tools: ["Inspection reports", "Court orders", "Houses and trees"],
+      cant: "The families' presence appears in the official record only as trespass.",
+      off: "Illegal structures; entry banned in 2000.", mem: "A return home; olive trees planted.",
+      media: [M("web", "Al-Araqeeb, land ownership", "https://en.wikipedia.org/wiki/Al-Araqeeb", "Wikipedia")],
+      src: [["Wikipedia", "https://en.wikipedia.org/wiki/Al-Araqeeb"]] },
+    { t: 2004.5, date: "2004", sub: "From the air", kind: "state",
+      title: "Crop-dusters spray the families' wheat",
+      text: "The Israel Land Administration uses aircraft to destroy crops. After a petition by Adalah, the Supreme Court outlaws the practice in 2007.",
+      glyph: "plane", n: "2007", u: "spraying outlawed after the Adalah petition",
+      who: "Adalah, in a legal petition. Residents, as witnesses.",
+      where: ["AIR", "PAPER"], whereText: "The air is used to erase, not to see.",
+      tools: ["Legal petition", "Witness accounts"],
+      cant: "The harvest: a destroyed field cannot later show up as cultivation.",
+      off: "Fields on state land cleared.", mem: "Our wheat poisoned from the sky.",
+      media: [M("web", "Al-Araqeeb (crop spraying, Adalah petition)", "https://en.wikipedia.org/wiki/Al-Araqeeb", "Wikipedia")],
+      src: [["Wikipedia", "https://en.wikipedia.org/wiki/Al-Araqeeb"]] },
+    { t: 2006.3, date: "2006", sub: "Jewish National Fund", kind: "state", fa: 1,
+      title: "Ambassadors' Forest is planted on the southern lands",
+      text: "The JNF plans an afforestation project honouring the diplomatic corps. In FA's words, land works and afforestation erase and obscure the material remains of enduring inhabitation.",
+      glyph: "forest", n: "JNF", u: "afforestation on the village lands",
+      who: "The JNF and the state, with signs and ceremonies.",
+      where: ["GROUND"], whereText: "On the ground, through planting.",
+      tools: ["Tree planting", "Signs", "Ceremonies"],
+      cant: "The material traces FA later looks for: trees cover them.",
+      off: "A forest.", mem: "Fields under saplings.",
+      media: [M("doc", "JNF 'agricultural plantings': an explainer", "https://adalah.org/en/content/view/10779", "Adalah"), M("doc", "Blueprint Negev (2010)", "https://merip.org/2010/09/blueprint-negev/", "MERIP")],
+      src: [["FA", FA], ["Wikipedia", "https://en.wikipedia.org/wiki/Al-Araqeeb"]] },
+    { t: 2006.9, date: "Late 2006", sub: "Counter-archives", kind: "community",
+      title: "Six land claims, and two archives to back them",
+      text: "Seventeen members of the al-Uqbi family file six claims. Nūri al-Uqbi and the geographer Oren Yiftachel each build an archive of the families' rights. Both later join FA's extended team.",
+      glyph: "archive", n: "6", u: "land claims by 17 family members",
+      who: "Nūri al-Uqbi (activist archive) and Oren Yiftachel (Ben-Gurion University).",
+      where: ["PAPER", "AIR"], whereText: "Old receipts, maps and the 1945 aerial photos.",
+      tools: ["Ottoman and British tithe receipts", "1945 aerial photographs", "Testimony"],
+      cant: "Evidence that does not fit the court's categories, such as seasonal farming and unregistered tenure.",
+      off: "Claims pending in Beersheba District Court.", mem: "Two archives of ownership and cultivation.",
+      media: [M("doc", "Court rejects 6 Bedouin Negev land lawsuits", "https://www.jpost.com/national-news/court-rejects-6-beduin-negev-land-lawsuits/article-262501", "Jerusalem Post"), M("web", "FA team: Nuri al-Uqbi", "https://forensic-architecture.org/about/team/member/nuri-al-uqbi", "Forensic Architecture")],
+      src: [["Wikipedia", "https://en.wikipedia.org/wiki/Al-Araqeeb"]] },
+    { t: 2007.5, date: "2007", sub: "Israel Land Administration", kind: "state",
+      title: "The state photographs the village for court",
+      text: "An aerial photo at 1:5,000 with a coordinate grid, later presented by the state. It shows the new buildings, which the state calls illegal.",
+      img: "media/ila-aerial-2007.jpg", cap: "Aerial shot of al-Araqeeb, 2007. Israel Land Administration, public domain", capu: W + "AlAraqeeb_2007.JPG",
+      n: "1:5,000", u: "scale of the state's court photograph",
+      who: "The Israel Land Administration.",
+      where: ["AIR"], whereText: "A survey aircraft. The vertical view again belongs to the state.",
+      tools: ["Orthophoto", "Coordinate grid", "Court exhibit"],
+      cant: "Older presence: a 2007 photo cannot show the 1940s, so recent houses read as recent arrival.",
+      off: "Illegal buildings on state land.", mem: "Homes rebuilt beside the family cemetery.",
+      media: [M("image", "Aerial shot of al-Araqeeb, 2007 (Wikimedia Commons)", W + "AlAraqeeb_2007.JPG", "Israel Land Administration")],
+      src: [["Wikimedia Commons", W + "AlAraqeeb_2007.JPG"]] },
+    { t: 2009.5, date: "2009", sub: "JNF with GOD TV", kind: "state",
+      title: "A second forest, funded by an evangelical TV channel",
+      text: "The JNF and GOD TV announce a million trees on the western lands of the village. The JNF says the forest is not on the ruins of the village.",
+      glyph: "sign", n: "1,000,000", u: "trees pledged",
+      who: "The JNF and GOD TV (signs, broadcasts). Activists film the planting.",
+      where: ["GROUND"], whereText: "Planting crews; activists with video cameras.",
+      tools: ["Signs", "Fundraising broadcasts", "Activist video"],
+      cant: "The fields beneath. A forest turns land into scenery.",
+      off: "GOD TV Forest.", mem: "Our western fields.",
+      media: [M("video", "GOD TV and JNF's 'Forest of Hate' (activist video)", "https://vimeo.com/17795451", "Vimeo"), M("doc", "Bedouin tribes' land fears over GOD TV's tree planting", "https://www.thenationalnews.com/world/mena/bedouin-tribes-land-fears-over-god-tv-s-tree-planting-1.512877", "The National")],
+      src: [["The National", "https://www.thenationalnews.com/world/mena/bedouin-tribes-land-fears-over-god-tv-s-tree-planting-1.512877"]] },
+    { t: 2010.29, date: "17 Apr 2010", sub: "Witness photograph", kind: "community",
+      title: "The village, three months before the first demolition",
+      text: "A photographer documents the houses and the hills while they still stand.",
+      img: "media/village-apr-2010.jpg", cap: "al-Araqeeb, 17 April 2010. Emanuel Yellin, public domain", capu: W + "Araqeeb_April2010.JPG",
+      n: "46", u: "buildings standing",
+      who: "Emanuel Yellin, photographer, published openly on Wikimedia Commons.",
+      where: ["GROUND"], whereText: "Eye level, inside the village.",
+      tools: ["Digital camera", "Open licence"],
+      cant: "Nobody yet. This is the last image of the village whole.",
+      off: "Illegal structures awaiting demolition.", mem: "Houses, trees, a village.",
+      media: [M("image", "Araqeeb, April 2010 (Wikimedia Commons)", W + "Araqeeb_April2010.JPG", "Emanuel Yellin")],
+      src: [["Wikimedia Commons", W + "Araqeeb_April2010.JPG"]] },
+    { t: 2010.36, date: "12 May 2010", sub: "Tel Aviv", kind: "community",
+      title: "Residents protest in Tel Aviv for the right to return",
+      text: "The village takes its case to the city. The protest itself is photographed and shared.",
+      img: "media/protest-may-2010.jpg", cap: "Protest in Tel Aviv, 12 May 2010. Shy Halatzi, CC BY-SA 3.0", capu: W + "Al_Arakiv_Protest_Tel_Aviv.JPG",
+      n: "12 May", u: "protest date",
+      who: "Residents and supporters; photographer Shy Halatzi.",
+      where: ["GROUND"], whereText: "City streets, far from the village.",
+      tools: ["Banners", "Camera"],
+      cant: "The village itself: the cameras follow the protest to the city, not the homes it defends.",
+      off: "A protest.", mem: "A claim made in public.",
+      media: [M("image", "Al-Arakib protest, Tel Aviv (Wikimedia Commons)", W + "Al_Arakiv_Protest_Tel_Aviv.JPG", "Shy Halatzi")],
+      src: [["Wikimedia Commons", W + "Al_Arakiv_Protest_Tel_Aviv.JPG"]] },
+    { t: 2010.57, date: "27 Jul 2010", sub: "First demolition", kind: "community", fa: 1,
+      title: "The first demolition",
+      text: "Some 1,300 police and land inspectors destroy 46 buildings and uproot 850 trees. More than 300 people are left homeless. Residents start rebuilding the same day. FA's investigation dates the incident from 2010.",
+      img: "media/demolished-jul-2010.jpg", cap: "A demolished house, 31 July 2010. Emanuel Yellin, public domain", capu: W + "Araqeeb_Demolished604.JPG",
+      n: "1,300", u: "police · 46 buildings · 850 trees",
+      who: "Activestills photographers (an FA collaborator), Human Rights Watch, Al Jazeera, Haaretz, residents with phones.",
+      where: ["GROUND"], whereText: "Inside the demolition, at eye level.",
+      tools: ["Photojournalism", "Phones", "Human-rights reports"],
+      cant: "About half of the 300 made homeless are children under 16 (HRW). What stood now exists only in photographs.",
+      off: "Eviction order carried out.", mem: "Our homes destroyed; we rebuild.",
+      media: [M("image", "Activestills reportage: al-Araqib", "https://www.activestills.org/reportage_12279/", "Activestills"), M("image", "Photo essay: al-Araqib's ongoing struggle", "https://www.972mag.com/photo-essay-al-araqib-bedouins-ongoing-struggle-for-their-land/52687/", "+972 / Activestills"), M("doc", "Israel: halt demolitions of Bedouin homes", "https://www.hrw.org/en/news/2010/08/01/israel-halt-demolitions-bedouin-homes-negev", "Human Rights Watch"), M("web", "Israel demolishes Bedouin village", "https://www.aljazeera.com/news/2010/7/27/israel-demolishes-bedouin-village", "Al Jazeera")],
+      src: [["Wikipedia", "https://en.wikipedia.org/wiki/Al-Araqeeb"], ["HRW", "https://www.hrw.org/en/news/2010/08/01/israel-halt-demolitions-bedouin-homes-negev"], ["FA", FA]] },
+    { t: 2010.58, date: "31 Jul 2010", sub: "Counter-expert", kind: "research",
+      title: "A geographer in the ruins",
+      text: "Oren Yiftachel, later the families' expert in court and part of FA's extended team, visits after the demolition. NCF and Activestills show the photographs in 'We Are All Al-Arakib'.",
+      img: "media/yiftachel-jul-2010.jpg", cap: "Oren Yiftachel in al-Araqeeb, 31 July 2010. Emanuel Yellin, public domain", capu: W + "Oren_Yiftachel_in_El_Araqib.JPG",
+      n: "4", u: "demolitions by 17 Aug 2010",
+      who: "Oren Yiftachel (critical geographer), the Negev Coexistence Forum, Activestills.",
+      where: ["GROUND"], whereText: "On site, then in exhibition rooms.",
+      tools: ["Critical geography", "Expert opinion", "Photo exhibition"],
+      cant: "The families' own knowledge: in court, it needs a credentialed expert to speak for it.",
+      off: "Cleared land.", mem: "An expert and a public archive of the demolitions.",
+      media: [M("image", "Oren Yiftachel in El Araqib (Wikimedia Commons)", W + "Oren_Yiftachel_in_El_Araqib.JPG", "Emanuel Yellin"), M("doc", "NCF activities report 2010 (exhibition 'We Are All Al-Arakib')", "https://www.dukium.org/wp-content/uploads/2011/06/NCF-Activities-Report-2010-Final.pdf", "Negev Coexistence Forum"), M("web", "FA team: Prof. Oren Yiftachel", "https://forensic-architecture.org/about/team/member/prof-oren-yiftachel", "Forensic Architecture")],
+      src: [["Wikipedia", "https://en.wikipedia.org/wiki/Al-Araqeeb"]] },
+    { t: 2011.8, date: "Oct 2011", sub: "Desert Bloom", kind: "research",
+      title: "An artist takes the aerial view",
+      text: "Fazal Sheikh photographs the Naqab from the air, including al-Araqib, for Desert Bloom. The same year: the film Sumoud, and HRW's report on erased links to land.",
+      glyph: "aerial2", n: "48", u: "aerial photographs in Desert Bloom",
+      who: "Fazal Sheikh (photographer); the Alternative Information Center (film); Human Rights Watch.",
+      where: ["AIR", "GROUND"], whereText: "From aircraft, and on the ground with a film crew.",
+      tools: ["Aerial photography", "Documentary film", "Human-rights report"],
+      cant: "People: from this height a person is invisible; only marks on the land remain.",
+      off: "Forest and cleared land.", mem: "Scars and traces seen from above by an independent eye.",
+      media: [M("image", "Desert Bloom (Metropolitan Museum)", "https://metmuseum.org/art/collection/search/302693", "Fazal Sheikh"), M("video", "Sumoud: The Struggle for al-Araqib", "https://vimeo.com/68751676", "Alternative Information Center"), M("doc", "Erasing links to land in the Negev", "https://www.hrw.org/news/2011/03/11/erasing-links-land-negev", "Human Rights Watch")],
+      src: [["Blackflash", "https://blackflash.ca/reconfiguring-aerial-invisibility-naqab-fazal-sheikhs-desert-bloom/"]] },
+    { t: 2012.2, date: "15 Mar 2012", sub: "Beersheba District Court", kind: "legal",
+      title: "The court rules the land is state land",
+      text: "Judge Sarah Dovrat rejects the six claims. The state's expert Ruth Kark argues no fixed settlement existed; the families read cultivation in the same 1945 photos.",
+      glyph: "tworeadings", n: "50,000", u: "NIS legal costs ordered against the families",
+      who: "The court, with two expert geographers: Ruth Kark (state) and Oren Yiftachel (families).",
+      where: ["PAPER", "AIR"], whereText: "A courtroom reading aerial photographs.",
+      tools: ["Expert opinions", "1945 aerial photos", "Ottoman and Mandate law"],
+      cant: "Tent clusters without registration, judged 'dead land'. The families' expert is dismissed as lacking a factual basis.",
+      off: "Court: mawat, state land.", mem: "Cultivation visible in the same photographs.",
+      media: [M("doc", "Court rejects 6 Bedouin Negev land lawsuits", "https://www.jpost.com/national-news/court-rejects-6-beduin-negev-land-lawsuits/article-262501", "Jerusalem Post")],
+      src: [["Wikipedia", "https://en.wikipedia.org/wiki/Al-Araqeeb"]] },
+    { t: 2013.29, date: "Apr 2013", sub: "Routine of erasure", kind: "public",
+      title: "Demolished for the 49th time",
+      text: "Demolition becomes routine, and so does its documentation. Adalah releases a film linking al-Araqib to Susiya in the West Bank.",
+      glyph: "tally", n: "49", u: "demolitions",
+      who: "Al Jazeera, +972 and Activestills, Adalah.",
+      where: ["GROUND"], whereText: "Press cameras on site.",
+      tools: ["News video", "Photo essays", "Short documentary"],
+      cant: "Viewers far away, who see a number repeat instead of a place.",
+      off: "Repeated enforcement.", mem: "Rebuilding after every demolition.",
+      media: [M("web", "Bulldozers flatten Bedouin village 49 times", "https://www.aljazeera.com/features/2013/4/15/bulldozers-flatten-bedouin-village-49-times", "Al Jazeera"), M("video", "From Al-Araqib to Susiya", "https://www.adalah.org/en/content/view/8121", "Adalah"), M("image", "Marking three years of demolitions", "https://www.972mag.com/photos-marking-three-years-of-demolitions-in-al-araqib/76545/", "+972 / Activestills")],
+      src: [["Al Jazeera", "https://www.aljazeera.com/features/2013/4/15/bulldozers-flatten-bedouin-village-49-times"]] },
+    { t: 2014.3, date: "21 Apr 2014", sub: "Resident photograph", kind: "community",
+      title: "A resident photographs the village",
+      text: "Aiob Abu Madegam publishes his own photograph of al-Araqib under an open licence. The same year, eviction orders are reportedly addressed to people already dead.",
+      img: "media/abu-madegam-2014.jpg", cap: "al-Araqib, 21 April 2014. Aiob Abu Madegam, CC BY-SA 3.0", capu: W + "%D8%A7%D9%84%D8%B9%D8%B1%D8%A7%D9%82%D9%8A%D8%A8.jpg",
+      n: "66", u: "demolitions by March 2014",
+      who: "A resident, Aiob Abu Madegam.",
+      where: ["GROUND"], whereText: "From inside the community.",
+      tools: ["Camera", "Wikimedia Commons"],
+      cant: "Most residents' images never enter the archives that courts and encyclopedias use. This one is an exception.",
+      off: "Eviction orders, some addressed to the dead.", mem: "The village pictured by its own people.",
+      media: [M("image", "العراقيب (Wikimedia Commons)", W + "%D8%A7%D9%84%D8%B9%D8%B1%D8%A7%D9%82%D9%8A%D8%A8.jpg", "Aiob Abu Madegam"), M("image", "In pictures: Bedouin face demolitions (2014)", "https://www.aljazeera.com/gallery/2014/5/9/in-pictures-bedouin-face-israeli-demolitions", "Al Jazeera")],
+      src: [["Wikipedia", "https://en.wikipedia.org/wiki/Al-Araqeeb"]] },
+    { t: 2014.9, date: "Late 2014", sub: "Beersheba", kind: "community",
+      title: "A truth commission hears testimony in Beersheba",
+      text: "Zochrot holds a public Truth Commission, modelled on South Africa's, where witnesses, including Jewish veterans of 1948, testify about what happened in the Negev. Its sessions feed the report launched at al-Araqib in January 2016.",
+      img: "media/truth-commission-2014.jpg", cap: "Still from 'First Truth Commission in Israel', 2014. Israel Social TV, CC BY 3.0", capu: W + "First_Truth_Commission_in_Israel.webm",
+      n: "testimony", u: "spoken in public, on video",
+      who: "Zochrot, with witnesses from 1948 and after; filmed by Israel Social TV.",
+      where: ["GROUND", "PAPER"], whereText: "A hall in Beersheba; the spoken record is later written into a report.",
+      tools: ["Public testimony", "Video recording", "Truth Commission report"],
+      cant: "Witnesses who have already died: by 2014, few people who remember 1948 can still testify.",
+      off: "No official inquiry into 1948 in the Negev.", mem: "Testimony recorded in public, on camera.",
+      media: [M("video", "First Truth Commission in Israel (video, CC BY 3.0)", W + "First_Truth_Commission_in_Israel.webm", "Israel Social TV · Wikimedia Commons"), M("doc", "'Truth commission' uncovers the history of Bedouin dispossession", "https://www.972mag.com/truth-commission-uncovers-the-history-of-bedouin-dispossession/100053/", "+972")],
+      src: [["Wikimedia Commons", W + "First_Truth_Commission_in_Israel.webm"], ["+972", "https://www.972mag.com/truth-commission-uncovers-the-history-of-bedouin-dispossession/100053/"]] },
+    { t: 2015.5, date: "2015", sub: "The Conflict Shoreline", kind: "research", fa: 1,
+      title: "FA starts working with the families",
+      text: "Since 2015, FA has worked with the families of al-Araqib to provide historical and legal evidence, for them and for illegalised Bedouin villages at the desert's northern threshold. Weizman and Sheikh publish The Conflict Shoreline; the Supreme Court lets residents challenge the 1950s expropriation.",
+      glyph: "isohyet",
+      n: "200 mm", u: "annual rainfall line the village sits on",
+      who: "Forensic Architecture; Eyal Weizman and Fazal Sheikh; the Supreme Court.",
+      where: ["AIR", "PAPER"], whereText: "Climate maps, aerial images, a court file.",
+      tools: ["Climate data", "Aerial photography", "Book", "Appeal"],
+      cant: "Farmers below the 200 mm line, whom the climate map classifies as living in desert.",
+      off: "Desert threshold: below 200 mm, 'not cultivable'.", mem: "Rain-fed farming at the edge of the desert.",
+      media: [M("web", "FA publication: The Conflict Shoreline (2015)", "https://forensic-architecture.org/programme/publications#2044", "Forensic Architecture"), M("web", "FA investigation: Conflict Shorelines", "https://forensic-architecture.org/investigation/conflict-shorelines", "Forensic Architecture"), M("doc", "The Desert Threshold (interview with Eyal Weizman)", "https://lareviewofbooks.org/interview/the-desert-threshold", "LARB"), M("doc", "Supreme Court gives al-Araqib the right to fight for its land", "https://972mag.com/supreme-court-gives-al-araqib-the-right-to-fight-for-its-land/105508/", "+972")],
+      src: [["FA", FA], ["Wikipedia", "https://en.wikipedia.org/wiki/Al-Araqeeb"]] },
+    { t: 2016.0, date: "1 Jan 2016", sub: "Ground Truth forum", kind: "community", fa: 1,
+      title: "Ground Truth: a citizens' forum beside the cemetery",
+      text: "With the al-Araqib Popular Committee, Bedouin organisations and Zochrot, FA helps build an alternative civil forum in a temporary hall outside the al-Tūri cemetery: spoken testimony, collected documents, and Zochrot's report on the ongoing Nakba in the Naqab. Children fly kite cameras with Ariel Caine and Hagit Keysar.",
+      glyph: "kite", n: "92", u: "demolitions in six years (Public Lab note)",
+      who: "al-Araqib Popular Committee, Zochrot, FA, Public Lab. Curated by Debby Farber, Aziz al-Tūri and Nūri al-Uqbi.",
+      where: ["KITE", "GROUND"], whereText: "Low-altitude aerial photos and spoken testimony on site.",
+      tools: ["Kites and balloons", "Compact cameras", "Plastic-bottle rigs", "Testimony", "Truth Commission report"],
+      cant: "Here the community sets the rules of evidence.",
+      off: "92 demolitions recorded by January 2016.", mem: "The village photographs itself from above.",
+      media: [FAIMG.hall, FAIMG.kites, M("fa", "FA event: Ground Truth, al-Araqib (one-day temporary exhibition)", FAE + "ground-truth", "Forensic Architecture"), M("video", "Ground Truth: Records of Dispossession, Destruction and Return", "https://www.zochrot.org/videos/view/56418/en", "Zochrot"), M("doc", "Ground Truth research note (Jan 2016)", "https://publiclab.org/n/12555", "Hagit Keysar / Public Lab"), M("doc", "'Truth commission' uncovers the history of Bedouin dispossession", "https://www.972mag.com/truth-commission-uncovers-the-history-of-bedouin-dispossession/100053/", "+972")],
+      src: [["FA, update 1 Jan 2016", FA]] },
+    { t: 2016.7, date: "Sep 2016", sub: "Photogrammetry", kind: "research", fa: 1,
+      title: "From hundreds of photos to a 3D record",
+      text: "FA turns kite and balloon photos into point clouds: the well of Awimer Salman Abu Medigam (September 2016) and the early-20th-century stone house of Al Malahi Salman (Abu Zayd). Blue rectangles in FA's images mark each camera position.",
+      glyph: "pointcloud", n: "1000s", u: "low-altitude images per survey, each with time and date",
+      who: "Ariel Caine (FA), Hagit Keysar (Public Lab), two village activists.",
+      where: ["KITE"], whereText: "Tens of metres up, walked across the site.",
+      tools: ["Photogrammetry", "Point clouds", "Image metadata (time, GPS)", "20–35 mm equiv. lens"],
+      cant: "Things already removed: a point cloud measures what is still on the surface.",
+      off: "No state record of these traces.", mem: "Measured traces of long-term living.",
+      media: [FAIMG.well, FAIMG.stone, M("fa", "FA methodology: Photogrammetry", "https://forensic-architecture.org/methodology/photogrammetry", "Forensic Architecture"), M("doc", "Kite and balloon mapping in al-Araqib (May 2016)", "https://publiclab.org/n/13143", "Hagit Keysar / Public Lab"), M("doc", "Granular Realism (PhD thesis)", "https://research.gold.ac.uk/28630", "Ariel Caine")],
+      src: [["FA, methodology", FA]] },
+    { t: 2016.85, date: "Nov 2016", sub: "Community satellite", kind: "research", fa: 1,
+      title: "A kite camera over the al-Uqbi cistern",
+      text: "FA's kite camera photographs the Cistern of Muhammad Ibn Salame al-Uqbi. Water infrastructure is a mark of settled, long-term life, the opposite of the 'nomads with no ties' in the state's case.",
+      glyph: "cistern", n: "Nov 2016", u: "cistern survey",
+      who: "Forensic Architecture with the al-Uqbi family.",
+      where: ["KITE"], whereText: "Directly above the cistern.",
+      tools: ["Kite camera", "Plastic-bottle rig"],
+      cant: "Underground water works: invisible from a satellite, visible only from close above or on foot.",
+      off: "State land.", mem: "A family cistern, still there.",
+      media: [FAIMG.cistern],
+      src: [["FA, media", FA]] },
+    { t: 2017.49, date: "27 Jun 2017", sub: "Publication", kind: "research", fa: 1,
+      title: "FA publishes the investigation",
+      text: "FA compares the 1945 aerial photos with a ground-level archaeological survey and kite images, and assembles them with photogrammetry into a navigable platform. It documents expulsion and destruction, and the ongoing life and resistance of the community. Shown at MACBA, Barcelona, the same year.",
+      glyph: "film", n: "15:13", u: "film length",
+      who: "Forensic Architecture (Eyal Weizman, Ariel Caine and team), commissioned by the village.",
+      where: ["AIR", "KITE", "GROUND", "BELOW"], whereText: "Every vantage combined in one model.",
+      tools: ["Video", "Web platform", "Photogrammetry", "Remote sensing", "Geolocation", "Fieldwork"],
+      cant: "The village commissions the work, but the model is built and hosted by a research agency abroad.",
+      off: "113th (May) and 119th (Oct) demolitions.", mem: "Continuity of inhabitation, shown in public.",
+      media: [M("video", "Destruction and Return in al-Araqib: Ground Truth (2017)", "https://vimeo.com/223268224", "Forensic Architecture · Vimeo"), M("fa", "Investigation page", FA, "Forensic Architecture"), M("web", "The platform: naqab.org", "http://www.naqab.org/", "Forensic Architecture"), M("fa", "Exhibition: Towards an Investigative Aesthetics, MACBA", FAX + "forensic-architecture-towards-an-investigative-aesthetics-2", "Forensic Architecture"), M("video", "Al-Araqeeb (dir. Jakub Charvát, 2017)", "https://www.ji-hlava.com/filmy/al-araqeeb", "Ji.hlava")],
+      src: [["FA", FA]] },
+    { t: 2017.83, date: "31 Oct 2017", sub: "REAKTOR, Vienna", kind: "public", fa: 1,
+      title: "The al-Araqib Museum of Struggle",
+      text: "A transitory museum for the village's struggle. FA describes its evidence as moving from the silver salt grains of the 1945 RAF images, through the pixel grids of satellites, to the floating point clouds of the kite surveys. A workshop, 'Civic Science and the View from Above', follows on 1 November.",
+      glyph: "regimes", n: "3", u: "image regimes compared: film grain, satellite pixel, point cloud",
+      who: "Forensic Architecture with the village, Public Lab and Zochrot.",
+      where: ["AIR", "ORBIT", "KITE"], whereText: "All three heights shown side by side.",
+      tools: ["Exhibition", "Workshop on civic aerial imaging"],
+      cant: "Residents in the room: the museum of their struggle opens in Vienna.",
+      off: "—", mem: "A museum of the struggle, not of the ruins.",
+      media: [M("fa", "Exhibition: Ground Truth, the al-Araqib Museum of Struggle", FAX + "ground-truth-the-al-araqib-museum-of-struggle", "Forensic Architecture"), M("fa", "Event: The al-Araqib Museum of Struggle", FAE + "the-al-araqib-museum-of-struggle", "Forensic Architecture")],
+      src: [["FA, events", FAE + "the-al-araqib-museum-of-struggle"]] },
+    { t: 2018.2, date: "Mar–Apr 2018", sub: "ICA, London", kind: "public", fa: 1,
+      title: "Counter Investigations, and a seminar on models",
+      text: "FA's ICA exhibition includes al-Araqib. A seminar, 'Operative Models', asks how models shift from describing reality to acting in a forum.",
+      glyph: "exhibit", n: "2", u: "ICA programmes (7 Mar and 7 Apr 2018)",
+      who: "Forensic Architecture, the Institute of Contemporary Arts.",
+      where: ["GROUND"], whereText: "A gallery in London.",
+      tools: ["Exhibition", "Seminar"],
+      cant: "The model's subjects, who are not in the seminar.",
+      off: "—", mem: "The model as an actor, not just a picture.",
+      media: [M("fa", "Exhibition: Counter Investigations", FAX + "counter-investigations", "Forensic Architecture"), M("fa", "Event: Operative Models", FAE + "operative-models", "Forensic Architecture"), M("web", "ICA: Destruction and return in the Negev/Naqab", "https://www.ica.art/exhibitions/forensic-architecture-counter-investigations/recent-investigations/destruction-and-return-in-the-negev-naqab-desert", "ICA")],
+      src: [["FA, related", FA]] },
+    { t: 2018.6, date: "9 Aug 2018", sub: "Binyamin Gallery, Tel Aviv", kind: "community", fa: 1,
+      title: "Ground Truth opens as a mapping platform",
+      text: "Zochrot launches the project's exhibition. Its centre is a geographic mapping platform for collecting historical, legal and material evidence of the villagers' settled life on their land, before those remains vanish.",
+      glyph: "platform", n: "19:35", u: "longer film, Hebrew and English subtitles",
+      who: "The inhabitants and Popular Committee of al-Araqib, Forensic Architecture, Zochrot.",
+      where: ["PAPER", "KITE", "GROUND"], whereText: "A database of places, documents and images.",
+      tools: ["Mapping platform", "Gallery meetings", "Seminars", "Film"],
+      cant: "Evidence that disappears before it is mapped.",
+      off: "Demolitions continue during the exhibition.", mem: "An archive that the community can add to.",
+      media: [M("fa", "Exhibition: Ground Truth, Testimonies of Destruction and Return", FAX + "ground-truth-testimonies-of-destruction-and-return", "Forensic Architecture"), M("video", "FA film, 19:35 (Binyamin Gallery)", "https://www.zochrot.org/videos/view/56532/en", "Zochrot")],
+      src: [["FA, events", FAE + "ground-truth-testimonies-of-destruction-and-return"]] },
+    { t: 2018.73, date: "26 Sep 2018", sub: "Turner Prize, Tate Britain", kind: "public", fa: 1,
+      title: "On the Turner Prize shortlist",
+      text: "FA is shortlisted for the Turner Prize and shows a new edit of the al-Araqib film. FA's update of 26 September 2018 adds a composite: the 1945 RAF photograph overlaid with the 2016–18 kite point clouds.",
+      glyph: "composite", n: "1945 + 2018", u: "one image, two heights, seventy years apart",
+      who: "Forensic Architecture; Tate Britain.",
+      where: ["AIR", "KITE"], whereText: "The RAF's aircraft and the community's kites in one frame.",
+      tools: ["Film (Turner edit)", "Image composite", "Exhibition"],
+      cant: "Residents, who rarely stand in the rooms where their evidence is shown.",
+      off: "—", mem: "The colonial photo and the community photo, aligned.",
+      media: [M("video", "Destruction and Return in al-Araqib (Turner Prize edit, 2018)", "https://vimeo.com/291691149", "Forensic Architecture · Vimeo"), FAIMG.composite, M("fa", "Exhibition: The Long Duration of a Split Second, Turner Prize 2018", FAX + "long-duration-split-second", "Forensic Architecture")],
+      src: [["FA, update 26 Sep 2018", FA]] },
+    { t: 2018.77, date: "10 Oct 2018", sub: "New York", kind: "public", fa: 1,
+      title: "What 'ground truth' means",
+      text: "At Columbia University, the exhibition explains its title: like a satellite analyst checking pixels against the ground, the project aligns historical and current aerial photos with what is physically on the land.",
+      glyph: "groundtruth", n: "pixel ↔ ground", u: "the calibration the title refers to",
+      who: "The inhabitants of al-Araqib, Forensic Architecture, Zochrot.",
+      where: ["AIR", "GROUND"], whereText: "Image above, ground below, matched point by point.",
+      tools: ["Aerial photos", "Fieldwork", "Exhibition"],
+      cant: "Whatever an image shows that the ground no longer holds.",
+      off: "—", mem: "Representation anchored to its source.",
+      media: [M("fa", "Exhibition: Ground Truth, Records of Dispossession, Destruction, and Return in the Naqab", FAX + "ground-truth-records-of-dispossession-destruction-and-return-in-the-naqab", "Forensic Architecture"), M("fa", "Event: Ground Truth at the Italian Academy, NYC", FAE + "ground-truth-testimonies-of-destruction-and-return-in-al-araqib", "Forensic Architecture")],
+      src: [["FA, events", FAE + "ground-truth-testimonies-of-destruction-and-return-in-al-araqib"]] },
+    { t: 2019.7, date: "Sep 2019", sub: "162nd demolition", kind: "public",
+      title: "Residents removed before the 162nd demolition",
+      text: "The police remove residents and demolish homes and tents again.",
+      glyph: "count", n: "162", u: "demolitions",
+      who: "Press reports.",
+      where: ["GROUND"], whereText: "News from the site.",
+      tools: ["News reports"],
+      cant: "The people inside the number: viewers see the count rise, not the families.",
+      off: "Enforcement continues.", mem: "Rebuilding continues.",
+      media: [M("web", "Al-Araqeeb (demolition counts)", "https://en.wikipedia.org/wiki/Al-Araqeeb", "Wikipedia")],
+      src: [["Wikipedia", "https://en.wikipedia.org/wiki/Al-Araqeeb"]] },
+    { t: 2019.73, date: "26 Sep 2019", sub: "Red Crescent Theatre, Gaza", kind: "public", fa: 1,
+      title: "FA's first public screening in Gaza",
+      text: "FA screens four investigations in Gaza City in 'Violence, Slow and Fast', an event listed with this investigation. The films link settler-colonial violence in Palestine to state practices elsewhere.",
+      glyph: "films4", n: "4", u: "investigations screened",
+      who: "Forensic Architecture.",
+      where: ["GROUND"], whereText: "A theatre in Gaza City.",
+      tools: ["Film screening"],
+      cant: "Most of the audience cannot travel to the Naqab, a few dozen kilometres away.",
+      off: "—", mem: "Palestinian audiences see the evidence.",
+      media: [M("fa", "Event: Violence, Slow and Fast", FAE + "violence-slow-and-fast", "Forensic Architecture"), M("fa", "Exhibition: Violence, Fast and Slow (Ramallah)", FAX + "violence-fast-and-slow", "Forensic Architecture")],
+      src: [["FA, events", FAE + "violence-slow-and-fast"]] },
+    { t: 2019.89, date: "20 Nov 2019", sub: "IDFA, Amsterdam", kind: "public", fa: 1,
+      title: "The film at IDFA",
+      text: "The al-Araqib film screens at the International Documentary Film Festival Amsterdam in 'Focus: It Still Hurts'.",
+      glyph: "screen", n: "IDFA", u: "documentary festival",
+      who: "IDFA programmers, Forensic Architecture.",
+      where: ["GROUND"], whereText: "A festival screen.",
+      tools: ["Festival screening"],
+      cant: "Viewers who only see the film, not the platform behind it.",
+      off: "—", mem: "The evidence travels as cinema.",
+      media: [M("fa", "Exhibition: Focus: It Still Hurts at IDFA 2019", FAX + "focus-it-still-hurts-at-idfa-2019", "Forensic Architecture"), M("video", "Destruction and Return in al-Araqib (IDFA)", "https://www.idfa.nl/en/film/bf9666f2-dc5d-4439-a248-3ae723999820/destruction-and-return-in-al-araqib", "IDFA"), M("video", "Destruction and Return in al-Araqib (MUBI)", "https://mubi.com/films/destruction-and-return-in-al-araqib", "MUBI")],
+      src: [["FA, related", FA]] },
+    { t: 2020.55, date: "21 Jul 2020", sub: "US Department of Commerce", kind: "state", ctx: 1,
+      title: "Sharper satellite images of Israel and Palestine allowed",
+      text: "Since 1997 the Kyl–Bingaman Amendment capped US commercial images of the area at 2 m per pixel. Now 0.4 m is allowed. The same year Ariel Caine and Hagit Keysar publish their research on the project.",
+      glyph: "pixels", n: "2 → 0.4 m", u: "smallest detail per pixel",
+      who: "US Commerce / NOAA (the rule). Ariel Caine (thesis); Hagit Keysar and Debby Farber (article).",
+      where: ["ORBIT", "PAPER"], whereText: "Satellites in orbit, regulated from Washington.",
+      tools: ["Satellite imagery licensing", "Academic research"],
+      cant: "From 1997 to 2020, anyone buying satellite images: a tent was one or two pixels.",
+      off: "0.4 m per pixel allowed.", mem: "The kite camera had already gone below that limit.",
+      media: [M("doc", "New limits on satellite imaging of Israel", "https://www.space.commerce.gov/?p=3951", "US Commerce"), M("doc", "The US law restricting satellite imagery of Palestine-Israel", "https://al-shabaka.org/policy-memos/the-us-law-restricting-satellite-imagery-of-palestine-israel", "Al-Shabaka"), M("doc", "Refiguring the Aerial in Human Rights Activism", "https://ojs3.ijoc.org/index.php/ijoc/article/view/8523", "Keysar & Farber"), M("fa", "Exhibition: True to Scale, Miami (Feb 2020)", FAX + "forensic-architecture-true-to-scale", "Forensic Architecture")],
+      src: [["US Commerce", "https://www.space.commerce.gov/?p=3951"]] },
+    { t: 2021.64, date: "22 Aug 2021", sub: "Land case", kind: "legal", fa: 1,
+      title: "The cemetery becomes the key evidence",
+      text: "Lawyers Carmel Pomerantz and Michael Sfard file summaries. Working with the villagers, FA used testimony, computerised historical and geographic databases, and old aerial photography to show a permanent farming settlement and a cemetery older than the state.",
+      glyph: "evidence",
+      n: "1914", u: "cemetery: older than the state",
+      who: "Carmel Pomerantz, Michael Sfard, FA and the villagers.",
+      where: ["PAPER", "BELOW", "AIR"], whereText: "A court file built from graves, testimony and aerial photos.",
+      tools: ["Legal summaries", "Testimony", "Historical and geographic databases", "Old aerial photos"],
+      cant: "Only what the court's rules accept as evidence.",
+      off: "Claim against the 1954 confiscation.", mem: "The cemetery pre-dates the state.",
+      media: [M("fa", "FA update, 6 Oct 2021", FA, "Forensic Architecture"), M("fa", "Exhibition: Palestine from Above, Qattan Foundation, Ramallah (Sep 2021)", FAX + "palestine-from-above", "Forensic Architecture")],
+      src: [["FA, update 6 Oct 2021", FA]] },
+    { t: 2022.08, date: "31 Jan 2022", sub: "Archive opened", kind: "research", fa: 1,
+      title: "1951 army letters come to light",
+      text: "Haaretz reports documents showing Israel's intent to forcibly expel the Bedouin from their lands. Historian Gadi Algazi found them; they surface during the al-Araqib case.",
+      glyph: "newspaper", n: "25 Sep 1951", u: "date of a Dayan letter in the file",
+      who: "Gadi Algazi (historian); Haaretz.",
+      where: ["PAPER"], whereText: "State and army archives.",
+      tools: ["Archival research", "Newspaper report"],
+      cant: "For seventy years, the families: the papers that matched their memory were closed to them.",
+      off: "202nd demolition (June 2022).", mem: "Memory confirmed by the state's own paper.",
+      media: [M("doc", "Documents reveal Israel's intent to forcibly expel the Bedouin from their lands", "https://www.haaretz.com/israel-news/.premium.MAGAZINE-documents-reveal-israel-s-intent-to-forcibly-expel-bedouin-from-their-lands-1.10579891", "Haaretz (FA press)"), M("doc", "Archive reveals Israel's plans to expel Negev Palestinians", "https://www.newarab.com/news/archive-reveals-israels-plans-expel-negev-palestinians", "The New Arab"), M("doc", "Nomadizing the Bedouins (open PDF)", "https://pure.mpg.de/pubman/item/item_3583149_1/component/file_3591261/Nomadizing%20the%20Bedouins%20Displacement%20Resistance%20and%20Patronage%20in%20the%20Northern%20Naqab%201951%2052.pdf", "Gadi Algazi")],
+      src: [["FA, press", FA]] },
+    { t: 2023.46, date: "Jun 2023", sub: "Beersheba District Court", kind: "legal",
+      title: "The court upholds the 1954 confiscation",
+      text: "The court rejects the claim that the families left after April 1952 and that the confiscation was flawed.",
+      glyph: "court", n: "219", u: "demolitions by July 2023",
+      who: "Beersheba District Court (Judge Jula Levin, as reported).",
+      where: ["PAPER"], whereText: "The courtroom.",
+      tools: ["Ruling"],
+      cant: "The families' account of when and how they were moved.",
+      off: "Confiscation valid.", mem: "The struggle for the land goes on.",
+      media: [M("doc", "Israel court rejects al-Araqeeb claim to ownership of land", "https://www.middleeastmonitor.com/20230620-israel-court-rejects-al-araqeeb-claim-to-ownership-of-land/", "Middle East Monitor"), M("web", "Israel demolishes al-Araqib for 219th time", "https://www.newarab.com/news/israel-demolishes-bedouin-village-al-araqib-219th-time", "The New Arab")],
+      src: [["Middle East Monitor", "https://www.middleeastmonitor.com/20230620-israel-court-rejects-al-araqeeb-claim-to-ownership-of-land/"]] },
+    { t: 2025.15, date: "Feb 2025", sub: "Life by the cemetery", kind: "public",
+      title: "A shelter by the cemetery",
+      text: "Residents live in improvised shelters near the graves. The village is demolished for the 236th time on 25 February.",
+      img: "media/shelter-2025.jpg", cap: "Improvised shelter, February 2025. Shlomo Rodded / PikiWiki Israel, CC BY 2.5", capu: W + "125662_the_bedouin_village_of_arakib_-_an_improvised_shel_PikiWiki_Israel.jpg",
+      n: "236", u: "demolitions (25 Feb 2025)",
+      who: "Visiting photographers (PikiWiki Israel); press.",
+      where: ["GROUND"], whereText: "Eye level, beside the cemetery.",
+      tools: ["Camera", "Open archive"],
+      cant: "Anything permanent: nothing built to last is allowed to stand, so the record is of shelters.",
+      off: "Enforcement continues.", mem: "Staying put.",
+      media: [M("image", "Improvised shelter (Wikimedia Commons)", W + "125662_the_bedouin_village_of_arakib_-_an_improvised_shel_PikiWiki_Israel.jpg", "Shlomo Rodded"), M("web", "Israel razes Araqeeb for 236th time", "https://www.middleeastmonitor.com/20250225-israel-razes-araqeeb-village-in-negev-for-236th-time/", "Middle East Monitor"), M("doc", "NCF impact report 2024", "https://www.dukium.org/wp-content/uploads/2025/07/NEGEV-COEXISTENCE-FORUM-Impact-Report-2024_updated-1.pdf", "Negev Coexistence Forum")],
+      src: [["Middle East Monitor", "https://www.middleeastmonitor.com/20250225-israel-razes-araqeeb-village-in-negev-for-236th-time/"]] },
+    { t: 2025.21, date: "19 Mar 2025", sub: "ANAMED Gallery, Istanbul", kind: "public", fa: 1,
+      title: "Palestine from Above, in Istanbul",
+      text: "The al-Araqib work is shown again in FA's 'Palestine from Above', after its first showing at the Qattan Foundation in Ramallah in 2021. It runs until January 2026.",
+      glyph: "gallery", n: "21", u: "exhibitions listed by FA, 2016–2026",
+      who: "Forensic Architecture; ANAMED.",
+      where: ["AIR"], whereText: "The view from above, as an exhibition theme.",
+      tools: ["Exhibition"],
+      cant: "The village cannot host its own record: it is shown abroad while it is demolished at home.",
+      off: "—", mem: "The view from above, reclaimed.",
+      media: [M("fa", "Exhibition: Palestine from Above, ANAMED, Istanbul", FAX + "palestine-from-above-2", "Forensic Architecture")],
+      src: [["FA, exhibitions", FA]] },
+    { t: 2025.98, date: "24 Dec 2025", sub: "244th demolition", kind: "public",
+      title: "Demolished for the 244th time",
+      text: "The tenth demolition of 2025. Each one is counted and reported; the count itself is a record kept by the community and the press.",
+      glyph: "count", n: "244", u: "demolitions since 27 Jul 2010",
+      who: "WAFA, Middle East Monitor, the Negev Coexistence Forum.",
+      where: ["GROUND"], whereText: "Reports from the site.",
+      tools: ["Counting", "News reports"],
+      cant: "Rebuilding: the count records each destruction, but each return goes uncounted.",
+      off: "Enforcement continues.", mem: "The count itself is the archive.",
+      media: [M("web", "Al-Araqeeb (demolition counts)", "https://en.wikipedia.org/wiki/Al-Araqeeb", "Wikipedia")],
+      src: [["Wikipedia", "https://en.wikipedia.org/wiki/Al-Araqeeb"]] },
+    { t: 2026.56, date: "Jul 2026", sub: "Now", kind: "community",
+      title: "Destroyed and rebuilt 249 times",
+      text: "The Negev Coexistence Forum, an FA collaborator, announces its 16th Challenge and Sumud Festival in al-Araqib. The cemetery is photographed again on 25 July 2026.",
+      img: "media/cemetery-2026.jpg", cap: "The cemetery, 25 July 2026. Shai Kendler, CC BY 4.0", capu: W + "Cemetry_in_Al-Araqeeb.jpg",
+      n: "249", u: "times destroyed and rebuilt (NCF)",
+      who: "The Negev Coexistence Forum, residents, visiting photographers.",
+      where: ["GROUND", "BELOW"], whereText: "The cemetery, still the fixed point.",
+      tools: ["Festival", "Camera", "Counting"],
+      cant: "The official map: the village is still not on it.",
+      off: "No village on the official map.", mem: "A village that keeps returning.",
+      media: [M("web", "16th Challenge and Sumud Festival in al-Araqib", "https://www.allmep.org/all-events/join-us-at-the-16th-challenge-and-sumud-festival-in-al-araqib-negev-coexistence-forum-for-civil-equality/", "ALLMEP / NCF"), M("image", "Cemetery in al-Araqeeb, 2026 (Wikimedia Commons)", W + "Cemetry_in_Al-Araqeeb.jpg", "Shai Kendler")],
+      src: [["ALLMEP / NCF", "https://www.allmep.org/all-events/join-us-at-the-16th-challenge-and-sumud-festival-in-al-araqib-negev-coexistence-forum-for-civil-equality/"]] }
+  ];
+  E.forEach(e => { if (e.off === "—") e.off = "Demolitions continue."; });
+  const DEMO = [[2010.57, 1], [2010.63, 4], [2013.29, 49], [2014.2, 66], [2015.82, 90], [2016.0, 92], [2017.38, 113], [2017.75, 119], [2019.7, 162], [2022.43, 202], [2023.54, 219], [2024.66, 229], [2025.15, 236], [2025.98, 244]];
+  const KIND = { state: "State record", community: "Community", research: "Research & art", legal: "Court", public: "Press & public" };
+
+  /* ---------- drawn visuals ---------- */
+  function rnd(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  const F = "#EDEDEA", G = "#9A9A94", B = "#FF4538", D = "#34343A", BG = "#0C0C0E";
+  const T = (x, y, t, c = G, sz = 11, anchor = "start") => `<text x="${x}" y="${y}" fill="${c}" font-family="Geist, Arial, sans-serif" font-size="${sz}" font-weight="500" text-anchor="${anchor}">${t}</text>`;
+  function glyph(type, seed, label) {
+    const r = rnd(seed * 97 + 13);
+    let s = `<svg viewBox="0 0 240 150" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="240" height="150" fill="${BG}"/>`;
+    if (type === "register") {
+      for (let i = 0; i < 9; i++) { const y = 26 + i * 12; s += `<line x1="30" y1="${y}" x2="210" y2="${y}" stroke="${D}"/>`; if (i !== 5) s += `<line x1="36" y1="${y - 4}" x2="${60 + r() * 120}" y2="${y - 4}" stroke="${G}" stroke-width="2"/>`; }
+      s += `<rect x="34" y="80" width="172" height="12" fill="none" stroke="${B}" stroke-dasharray="3 3"/>` + T(120, 138, "unregistered", B, 12, "middle");
+    } else if (type === "law") {
+      s += `<rect x="70" y="14" width="100" height="122" rx="3" fill="none" stroke="${G}"/>`;
+      for (let i = 0; i < 8; i++) s += `<line x1="80" y1="${30 + i * 10}" x2="${120 + r() * 40}" y2="${30 + i * 10}" stroke="${D}" stroke-width="2"/>`;
+      s += `<circle cx="146" cy="116" r="11" fill="none" stroke="${F}"/>` + T(80, 121, label || "", F, 11);
+    } else if (type === "aerial" || type === "aerial2") {
+      const c = type === "aerial" ? F : B;
+      for (let i = 0; i < 800; i++) s += `<rect x="${(20 + r() * 200).toFixed(1)}" y="${(14 + r() * 122).toFixed(1)}" width="1.2" height="1.2" fill="${G}" opacity="${(0.15 + r() * 0.5).toFixed(2)}"/>`;
+      for (let i = 0; i < 7; i++) s += `<line x1="${40 + i * 7}" y1="40" x2="${70 + i * 7}" y2="110" stroke="${G}" opacity=".45"/>`;
+      s += `<rect x="20" y="14" width="200" height="122" fill="none" stroke="${c}"/><path d="M20 30V14H36M204 14H220V30M20 120V136H36M204 136H220V120M120 14v6M120 136v-6" stroke="${c}" fill="none" stroke-width="2"/>`;
+    } else if (type === "erase") {
+      for (let i = 0; i < 6; i++) s += `<path d="M10 ${30 + i * 18} C 80 ${10 + i * 18}, 150 ${50 + i * 18}, 230 ${24 + i * 18}" stroke="${D}" fill="none"/>`;
+      s += `<rect x="96" y="50" width="48" height="40" fill="none" stroke="${F}" stroke-dasharray="4 4"/><path d="M100 54l40 32M140 54l-40 32" stroke="${F}"/>` + T(120, 116, "no village", F, 12, "middle");
+    } else if (type === "letter") {
+      s += `<rect x="64" y="12" width="112" height="126" rx="3" fill="none" stroke="${G}"/>`;
+      for (let i = 0; i < 9; i++) s += `<line x1="74" y1="${34 + i * 10}" x2="${110 + r() * 56}" y2="${34 + i * 10}" stroke="${D}" stroke-width="2"/>`;
+      s += `<g transform="rotate(-10 127 71)"><rect x="90" y="60" width="74" height="22" rx="3" fill="${BG}" stroke="${F}"/>` + T(127, 76, "SECRET", F, 11, "middle") + `</g>`;
+    } else if (type === "house") {
+      for (let i = 0; i < 5; i++) { const x = 30 + i * 38; s += `<path d="M${x} 90v-22l14-12 14 12v22z" fill="none" stroke="${G}"/>`; }
+      for (let i = 0; i < 14; i++) s += `<circle cx="${26 + i * 14}" cy="116" r="3.5" fill="${G}" opacity=".7"/>`;
+    } else if (type === "plane") {
+      s += `<path d="M60 40 h70 l14 -8 h8 l-8 12 h-80z M92 40 l-12 -14 h8 l18 14" fill="none" stroke="${F}"/>`;
+      for (let i = 0; i < 9; i++) s += `<line x1="${70 + i * 8}" y1="50" x2="${60 + i * 11}" y2="120" stroke="${F}" stroke-dasharray="2 5" opacity=".6"/>`;
+      for (let i = 0; i < 9; i++) s += `<line x1="20" y1="${118 + i * 3}" x2="220" y2="${118 + i * 3}" stroke="${G}" opacity=".35"/>`;
+    } else if (type === "forest") {
+      for (let y = 0; y < 7; y++) for (let x = 0; x < 15; x++) s += `<circle cx="${20 + x * 14 + (y % 2) * 7}" cy="${24 + y * 15}" r="${(2 + r() * 2.2).toFixed(1)}" fill="none" stroke="${F}" opacity=".75"/>`;
+    } else if (type === "archive") {
+      for (let i = 0; i < 4; i++) s += `<rect x="${40 + i * 8}" y="${26 + i * 10}" width="120" height="70" rx="3" fill="${BG}" stroke="${i === 3 ? B : G}"/>`;
+      s += T(70, 128, "receipts · maps · photos", B, 11);
+    } else if (type === "court") {
+      s += `<path d="M50 50 L120 18 L190 50 Z" fill="none" stroke="${F}"/><line x1="44" y1="120" x2="196" y2="120" stroke="${F}"/>`;
+      for (let i = 0; i < 5; i++) s += `<line x1="${64 + i * 28}" y1="58" x2="${64 + i * 28}" y2="114" stroke="${F}"/>`;
+    } else if (type === "film") {
+      s += `<rect x="40" y="24" width="160" height="100" rx="4" fill="none" stroke="${G}"/>`;
+      for (let i = 0; i < 10; i++) s += `<rect x="${44 + i * 16}" y="12" width="8" height="6" fill="${D}"/><rect x="${44 + i * 16}" y="130" width="8" height="6" fill="${D}"/>`;
+      s += `<path d="M110 56 L138 74 L110 92 Z" fill="${B}"/>`;
+    } else if (type === "kite") {
+      s += `<path d="M180 14 L198 34 L180 60 L162 34 Z" fill="none" stroke="${B}"/><path d="M180 60 Q 120 90 40 138" stroke="${G}" fill="none"/>`;
+      s += `<rect x="112" y="84" width="12" height="18" rx="3" fill="none" stroke="${F}"/><path d="M118 102 L80 142 M118 102 L160 142" stroke="${B}" stroke-dasharray="3 3"/>`;
+      for (let i = 0; i < 6; i++) s += `<rect x="${30 + i * 30}" y="${20 + (i % 2) * 10}" width="8" height="8" fill="none" stroke="${B}" opacity=".6"/>`;
+    } else if (type === "pointcloud") {
+      for (let i = 0; i < 1300; i++) { const x = r() * 240; const base = 105 - 30 * Math.exp(-Math.pow((x - 120) / 50, 2)); s += `<rect x="${x.toFixed(1)}" y="${(base + (r() - 0.3) * 40).toFixed(1)}" width="1.3" height="1.3" fill="${r() > .93 ? F : G}" opacity="${(0.3 + r() * 0.6).toFixed(2)}"/>`; }
+      for (let i = 0; i < 9; i++) s += `<rect x="${24 + i * 22}" y="${18 + Math.sin(i) * 6}" width="9" height="9" fill="none" stroke="${B}"/>`;
+    } else if (type === "exhibit") {
+      s += `<line x1="10" y1="122" x2="230" y2="122" stroke="${D}"/>`;
+      [[24, 40, 50, 40], [86, 30, 68, 56], [166, 44, 50, 34]].forEach(([x, y, w, h], i) => s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="${i === 1 ? B : G}"/>`);
+      s += `<circle cx="120" cy="104" r="4" fill="${G}"/><line x1="120" y1="108" x2="120" y2="122" stroke="${G}"/>`;
+    } else if (type === "pixels") {
+      for (let y = 0; y < 5; y++) for (let x = 0; x < 8; x++) { const v = Math.floor(30 + r() * 120); s += `<rect x="${24 + x * 24}" y="${14 + y * 24}" width="23" height="23" fill="rgb(${v},${v},${v - 6})"/>`; }
+      s += `<rect x="96" y="62" width="23" height="23" fill="none" stroke="${B}" stroke-width="2"/>`;
+    } else if (type === "count") {
+      s += T(120, 96, label, F, 64, "middle").replace('font-weight="500"', 'font-weight="600"');
+      for (let i = 0; i < 40; i++) s += `<line x1="${20 + i * 5}" y1="116" x2="${20 + i * 5}" y2="${122 + (i % 5 === 4 ? 6 : 0)}" stroke="${G}"/>`;
+    } else if (type === "regimes") {
+      for (let i = 0; i < 260; i++) s += `<rect x="${(14 + r() * 64).toFixed(1)}" y="${(30 + r() * 80).toFixed(1)}" width="1.2" height="1.2" fill="${G}" opacity="${(0.3 + r() * 0.6).toFixed(2)}"/>`;
+      for (let y = 0; y < 4; y++) for (let x = 0; x < 3; x++) { const v = Math.floor(40 + r() * 110); s += `<rect x="${88 + x * 21}" y="${30 + y * 20}" width="20" height="19" fill="rgb(${v},${v},${v})"/>`; }
+      for (let i = 0; i < 220; i++) s += `<rect x="${(160 + r() * 66).toFixed(1)}" y="${(30 + r() * 80).toFixed(1)}" width="1.4" height="1.4" fill="${B}" opacity="${(0.3 + r() * 0.6).toFixed(2)}"/>`;
+      s += T(46, 132, "grain", G, 11, "middle") + T(120, 132, "pixel", G, 11, "middle") + T(193, 132, "point", B, 11, "middle");
+    } else if (type === "platform") {
+      s += `<rect x="20" y="16" width="200" height="118" rx="6" fill="none" stroke="${G}"/><line x1="20" y1="34" x2="220" y2="34" stroke="${D}"/>`;
+      for (let i = 0; i < 3; i++) s += `<circle cx="${32 + i * 10}" cy="25" r="3" fill="${D}"/>`;
+      for (let i = 0; i < 7; i++) s += `<path d="M30 ${60 + i * 9} C 90 ${44 + i * 9}, 140 ${80 + i * 9}, 210 ${56 + i * 9}" stroke="${D}" fill="none"/>`;
+      [[70, 70], [130, 86], [170, 64], [104, 108]].forEach(([x, y]) => s += `<circle cx="${x}" cy="${y}" r="5" fill="none" stroke="${B}"/><circle cx="${x}" cy="${y}" r="1.8" fill="${B}"/>`);
+    } else if (type === "composite") {
+      for (let i = 0; i < 700; i++) s += `<rect x="${(20 + r() * 200).toFixed(1)}" y="${(14 + r() * 122).toFixed(1)}" width="1.2" height="1.2" fill="${G}" opacity="${(0.15 + r() * 0.45).toFixed(2)}"/>`;
+      for (let i = 0; i < 500; i++) { const a = r() * 6.28, rr = Math.sqrt(r()) * 38; s += `<rect x="${(120 + Math.cos(a) * rr * 1.5).toFixed(1)}" y="${(75 + Math.sin(a) * rr).toFixed(1)}" width="1.4" height="1.4" fill="${B}" opacity="${(0.4 + r() * 0.5).toFixed(2)}"/>`; }
+      s += `<rect x="20" y="14" width="200" height="122" fill="none" stroke="${F}"/>` + T(26, 30, "RAF 1945", F, 10) + T(214, 130, "kites 2016–18", B, 10, "end");
+    } else if (type === "groundtruth") {
+      for (let y = 0; y < 3; y++) for (let x = 0; x < 6; x++) { const v = Math.floor(50 + r() * 100); s += `<rect x="${30 + x * 30}" y="${14 + y * 16}" width="29" height="15" fill="rgb(${v},${v},${v})"/>`; }
+      s += `<path d="M20 120 C 80 100, 150 130, 220 112" stroke="${G}" fill="none"/>`;
+      [[45, 118], [105, 114], [165, 122]].forEach(([x, y], i) => s += `<line x1="${x}" y1="${44 + (i % 2) * 2}" x2="${x}" y2="${y - 4}" stroke="${B}" stroke-dasharray="3 3"/><circle cx="${x}" cy="${y}" r="3.5" fill="${B}"/>`);
+    }
+    else if (type === "grave") {
+      for (let i = 0; i < 320; i++) s += `<rect x="${(r() * 240).toFixed(1)}" y="${(64 + r() * 80).toFixed(1)}" width="1.2" height="1.2" fill="${G}" opacity="${(0.15 + r() * 0.35).toFixed(2)}"/>`;
+      s += `<line x1="0" y1="60" x2="240" y2="60" stroke="${G}"/>`;
+      for (let i = 0; i < 6; i++) { const x = 30 + i * 32, h = 8 + Math.round(r() * 7); s += `<rect x="${x + 8}" y="${60 - h}" width="5" height="${h}" fill="${G}"/><rect x="${x}" y="${84 + (i % 2) * 8}" width="22" height="11" rx="5" fill="none" stroke="${F}"/>`; }
+      s += T(14, 30, "surface", G, 10) + T(14, 140, "below ground: the record of 1914", F, 10.5);
+    } else if (type === "isohyet") {
+      const mm = [350, 300, 250, 200, 150, 100];
+      mm.forEach((v, k) => { const y = 36 + k * 20; const on = v === 200; s += `<path d="M0 ${y + 6} C 70 ${y - 6}, 150 ${y + 18}, 240 ${y}" fill="none" stroke="${on ? F : D}" stroke-width="${on ? 1.6 : 1}" ${on ? 'stroke-dasharray="5 4"' : ""}/>` + T(8, y + (on ? -6 : 4), v + " mm", on ? F : G, 9.5); });
+      s += `<circle cx="140" cy="${36 + 3 * 20 + 3}" r="4.5" fill="${F}"/>` + T(148, 36 + 3 * 20 + 20, "al-Araqib", F, 10.5);
+    } else if (type === "evidence") {
+      s += `<rect x="24" y="10" width="192" height="132" rx="3" fill="none" stroke="${G}"/>`;
+      s += `<line x1="36" y1="24" x2="150" y2="24" stroke="${F}" stroke-width="2"/><line x1="36" y1="34" x2="120" y2="34" stroke="${D}" stroke-width="2"/>`;
+      [[36, "A"], [96, "B"], [156, "C"]].forEach(([x, l], k) => {
+        s += `<rect x="${x}" y="48" width="50" height="50" fill="none" stroke="${F}"/>`;
+        if (k === 0) for (let i = 0; i < 120; i++) s += `<rect x="${(x + 2 + r() * 46).toFixed(1)}" y="${(50 + r() * 46).toFixed(1)}" width="1.1" height="1.1" fill="${G}"/>`;
+        if (k === 1) for (let a = 0; a < 3; a++) for (let b = 0; b < 4; b++) s += `<rect x="${x + 7 + b * 10}" y="${56 + a * 13}" width="6" height="8" fill="none" stroke="${G}"/>`;
+        if (k === 2) for (let a = 0; a < 5; a++) s += `<line x1="${x + 6}" y1="${58 + a * 8}" x2="${x + 20 + r() * 24}" y2="${58 + a * 8}" stroke="${G}" stroke-width="2"/>`;
+        s += T(x, 112, l + (k === 0 ? " 1945 aerial" : k === 1 ? " cemetery" : " testimony"), G, 9.5);
+      });
+      s += T(36, 134, "summaries · 22 Aug 2021", F, 10.5);
+    } else if (type === "confiscate") {
+      for (let i = 0; i < 6; i++) s += `<path d="M0 ${24 + i * 18} C 70 ${10 + i * 18}, 160 ${40 + i * 18}, 240 ${20 + i * 18}" stroke="${D}" fill="none"/>`;
+      s += `<path d="M40 30 L200 22 L208 104 L46 112 Z" fill="none" stroke="${F}" stroke-dasharray="6 4"/>`;
+      s += `<path d="M120 132 c 8 -14 14 6 22 -6 s 10 8 18 -2 s 8 4 14 0" fill="none" stroke="${F}"/><line x1="112" y1="138" x2="200" y2="138" stroke="${G}"/>` + T(20, 140, "1954", F, 11);
+    } else if (type === "sign") {
+      for (let y = 0; y < 3; y++) for (let x = 0; x < 15; x++) s += `<circle cx="${12 + x * 16 + (y % 2) * 8}" cy="${100 + y * 14}" r="${(2 + r() * 2).toFixed(1)}" fill="none" stroke="${G}" opacity=".7"/>`;
+      s += `<line x1="120" y1="64" x2="120" y2="128" stroke="${F}"/><rect x="62" y="22" width="116" height="42" rx="3" fill="${BG}" stroke="${F}"/>` + T(120, 41, "GOD TV FOREST", F, 11, "middle") + T(120, 56, "1,000,000 trees", G, 9.5, "middle");
+    } else if (type === "tworeadings") {
+      for (let i = 0; i < 700; i++) s += `<rect x="${(30 + r() * 180).toFixed(1)}" y="${(16 + r() * 100).toFixed(1)}" width="1.2" height="1.2" fill="${G}" opacity="${(0.2 + r() * 0.45).toFixed(2)}"/>`;
+      for (let i = 0; i < 10; i++) s += `<line x1="${126 + i * 8}" y1="30" x2="${136 + i * 8}" y2="104" stroke="${F}" opacity=".5"/>`;
+      s += `<rect x="30" y="16" width="180" height="100" fill="none" stroke="${F}"/><line x1="120" y1="10" x2="120" y2="122" stroke="${F}" stroke-dasharray="3 3"/>`;
+      s += T(75, 138, "state: empty land", G, 10, "middle") + T(165, 138, "family: cultivation", F, 10, "middle");
+    } else if (type === "tally") {
+      let n = 0;
+      for (let g = 0; g < 10 && n < 49; g++) { const gx = 18 + (g % 5) * 44, gy = 26 + Math.floor(g / 5) * 50; for (let k = 0; k < 5 && n < 49; k++, n++) { if (k < 4) s += `<line x1="${gx + k * 7}" y1="${gy}" x2="${gx + k * 7}" y2="${gy + 30}" stroke="${F}" stroke-width="1.6"/>`; else s += `<line x1="${gx - 4}" y1="${gy + 24}" x2="${gx + 26}" y2="${gy + 6}" stroke="${F}" stroke-width="1.6"/>`; } }
+      s += T(18, 142, "49 demolitions since July 2010", G, 10.5);
+    } else if (type === "newspaper") {
+      s += `<rect x="30" y="10" width="180" height="132" rx="2" fill="none" stroke="${G}"/><rect x="40" y="18" width="160" height="12" fill="${D}"/>`;
+      for (let i = 0; i < 9; i++) s += `<line x1="40" y1="${44 + i * 9}" x2="${96 + r() * 20}" y2="${44 + i * 9}" stroke="${D}" stroke-width="2"/>`;
+      s += `<g transform="rotate(-6 158 82)"><rect x="124" y="44" width="70" height="78" fill="${BG}" stroke="${F}"/>`;
+      for (let i = 0; i < 6; i++) s += `<line x1="132" y1="${58 + i * 9}" x2="${150 + r() * 34}" y2="${58 + i * 9}" stroke="${G}" stroke-width="1.6"/>`;
+      s += T(159, 116, "1951", F, 10, "middle") + `</g>`;
+    } else if (type === "cistern") {
+      s += `<circle cx="120" cy="78" r="30" fill="none" stroke="${G}"/><circle cx="120" cy="78" r="14" fill="none" stroke="${F}"/><circle cx="120" cy="78" r="4" fill="${F}"/>`;
+      for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; s += `<rect x="${(120 + Math.cos(a) * 52 - 4).toFixed(1)}" y="${(78 + Math.sin(a) * 44 - 4).toFixed(1)}" width="8" height="8" fill="none" stroke="${B}"/>`; }
+      s += T(14, 142, "cistern of Muhammad Ibn Salame al-Uqbi", G, 9.5);
+    } else if (type === "films4") {
+      [[40, 18], [126, 18], [40, 80], [126, 80]].forEach(([x, y]) => s += `<rect x="${x}" y="${y}" width="74" height="50" rx="3" fill="none" stroke="${G}"/><path d="M${x + 32} ${y + 17} L${x + 46} ${y + 25} L${x + 32} ${y + 33} Z" fill="${F}"/>`);
+      s += T(120, 144, "Red Crescent Theatre, Gaza", G, 9.5, "middle");
+    } else if (type === "screen") {
+      s += `<path d="M30 18 Q 120 8 210 18 L206 74 Q 120 66 34 74 Z" fill="none" stroke="${F}"/>`;
+      for (let rr = 0; rr < 4; rr++) for (let c = 0; c < 13 - rr; c++) s += `<circle cx="${42 + rr * 7 + c * 13}" cy="${92 + rr * 13}" r="3" fill="${G}" opacity="${0.4 + rr * 0.15}"/>`;
+    } else if (type === "gallery") {
+      s += `<line x1="0" y1="124" x2="240" y2="124" stroke="${D}"/><rect x="40" y="20" width="160" height="90" fill="none" stroke="${F}"/>`;
+      for (let i = 0; i < 500; i++) s += `<rect x="${(42 + r() * 156).toFixed(1)}" y="${(22 + r() * 86).toFixed(1)}" width="1.2" height="1.2" fill="${G}" opacity="${(0.2 + r() * 0.5).toFixed(2)}"/>`;
+      s += `<circle cx="210" cy="106" r="4" fill="${G}"/><line x1="210" y1="110" x2="210" y2="124" stroke="${G}"/>`;
+    }
+    return s + `</svg>`;
+  }
+
+  /* ---------- map ---------- */
+  const svg = document.getElementById("map");
+  const R = rnd(7);
+  const layers = [];
+  const within = (t, ranges) => ranges.some(([a, b]) => t >= a && t <= b);
+  function layer(id, ranges, html) { layers.push({ id, ranges }); return `<g class="L off" data-l="${id}">${html}</g>`; }
+  const INF = 9999;
+  let m = `<defs><pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><line x1="0" y1="0" x2="0" y2="7" stroke="#9A9A94" stroke-width="1.2" opacity=".55"/></pattern>
+    <pattern id="trees" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r="2.5" fill="none" stroke="#EDEDEA" stroke-width=".9" opacity=".75"/></pattern>
+    <pattern id="pix" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="none" stroke="#EDEDEA" stroke-width=".6" opacity=".4"/></pattern></defs>`;
+  for (let x = 0; x <= 800; x += 80) m += `<line class="m-grid" x1="${x}" y1="0" x2="${x}" y2="560"/>`;
+  for (let y = 0; y <= 560; y += 80) m += `<line class="m-grid" x1="0" y1="${y}" x2="800" y2="${y}"/>`;
+  [[260, 250, 150, 70], [260, 250, 110, 48], [260, 250, 70, 28], [560, 320, 170, 80], [560, 320, 120, 55], [560, 320, 70, 30], [450, 140, 120, 40], [450, 140, 70, 22]].forEach(([cx, cy, rx, ry]) => m += `<ellipse class="m-base" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" transform="rotate(-12 ${cx} ${cy})"/>`);
+  m += `<path d="M-10 180 C 120 210, 210 170, 330 235 S 520 400, 820 370" stroke="#17171B" stroke-width="12" fill="none"/><path d="M-10 180 C 120 210, 210 170, 330 235 S 520 400, 820 370" stroke="#3A3A40" fill="none"/>`;
+  m += `<text class="t-g" x="150" y="182">wadi (dry riverbed)</text>`;
+  m += `<path d="M0 500 L800 100" stroke="#45454C" stroke-dasharray="2 6" fill="none"/><text class="t-g" transform="translate(600 198) rotate(-26.6)">200 mm rainfall line</text>`;
+  m += `<text class="t-g" x="400" y="548" text-anchor="middle">↓ Beersheba, 8 km</text>`;
+  m += layer("well", [[1858, INF]], `<circle class="m-ground" cx="360" cy="350" r="7"/><circle class="m-ground-f" cx="360" cy="350" r="2.5"/><text class="t-g" x="372" y="355">well</text>`);
+  m += layer("cistern", [[1900, INF]], `<circle class="m-ground" cx="226" cy="300" r="6"/><text class="t-g" x="236" y="304">cistern</text>`);
+  m += layer("stone", [[1900, INF]], `<rect class="m-ground" x="560" y="220" width="22" height="14"/><text class="t-g" x="588" y="232">stone house</text>`);
+  let cem = `<rect class="m-ground" x="450" y="260" width="62" height="40"/>`;
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) cem += `<rect class="m-ground-f" x="${458 + i * 13}" y="${268 + j * 10}" width="7" height="4"/>`;
+  m += layer("cemetery", [[1914, INF]], cem + `<text class="t-off" x="450" y="318" style="fill:#C8C8C2">al-Tūri cemetery</text>`);
+  let tents = "";
+  [[290, 190], [318, 202], [340, 180], [305, 165], [585, 350], [612, 365], [632, 342], [600, 325]].forEach(([x, y]) => tents += `<path class="m-ground-f" d="M${x - 8} ${y + 5} L${x} ${y - 5} L${x + 8} ${y + 5} Z" opacity=".85"/>`);
+  m += layer("tents", [[1850, 1951.86]], tents + `<text class="t-g" x="262" y="152">tents</text>`);
+  const fieldA = "M140 290 L330 270 L350 380 L170 410 Z", fieldB = "M600 140 L740 130 L760 230 L620 250 Z";
+  m += layer("fields_old", [[1850, 1951.86]], `<path d="${fieldA}" fill="url(#hatch)" stroke="#9A9A94" stroke-width=".6"/><path d="${fieldB}" fill="url(#hatch)" stroke="#9A9A94" stroke-width=".6"/>`);
+  m += layer("survey", [[1940, 1951.86]], `<text class="t-off" x="186" y="346" font-style="italic">Cultivation</text><text class="t-off" x="636" y="192" font-style="italic">Cultivation</text>`);
+  const rafFrame = `<rect class="m-off" x="110" y="80" width="600" height="380"/><path class="m-off" stroke-width="2" d="M110 102V80H132M688 80H710V102M110 438V460H132M688 460H710V438M410 80v8M410 460v-8M110 270h8M710 270h-8"/><text class="t-off" x="410" y="72" text-anchor="middle">RAF vertical frame · 5 Jan 1945</text>`;
+  m += layer("raf", [[1945, 1946], [2018.72, 2018.74]], rafFrame);
+  let arr = "";
+  [[300, 185], [610, 350]].forEach(([x, y]) => arr += `<path class="m-off" d="M${x + 16} ${y} L${x + 150} ${y - 20}" stroke-dasharray="5 4"/><path class="m-off" d="M${x + 142} ${y - 27} L${x + 152} ${y - 20} L${x + 141} ${y - 13}"/>`);
+  m += layer("evict", [[1951.85, 1953.99]], arr + `<text class="t-off" x="470" y="140">Families moved east, 1951</text>`);
+  m += layer("state", [[1954, INF]], `<path class="m-off" d="M60 70 L760 50 L780 500 L80 510 Z" stroke-dasharray="10 6" opacity=".7"/><text class="t-off" x="772" y="530" text-anchor="end">State land · 1954 acquisition</text>`);
+  const HP = [[400, 240], [420, 256], [395, 270], [528, 242], [540, 266], [520, 282], [380, 320], [410, 330], [432, 312], [560, 288]];
+  m += layer("houses", [[1998.5, 2010.56]], HP.map(([x, y]) => `<rect class="m-ground-f" x="${x - 5}" y="${y - 4}" width="10" height="8"/>`).join("") + `<text class="t-g" x="372" y="226">houses</text>`);
+  let olives = ""; for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) olives += `<circle class="m-ground-f" cx="${180 + i * 16}" cy="${430 + j * 14}" r="2.6"/>`;
+  m += layer("olives", [[1999, 2010.56]], olives + `<text class="t-g" x="176" y="420">olive trees</text>`);
+  m += layer("fields_new", [[1998.5, 2004.6]], `<path d="${fieldA}" fill="url(#hatch)" stroke="#9A9A94" stroke-width=".6"/>`);
+  m += layer("spray", [[2004.4, 2006.2]], `<path class="m-off" d="M100 270 L380 320" stroke-dasharray="3 5"/><path class="m-off" d="M120 310 L360 360" stroke-dasharray="3 5"/><text class="t-off" x="120" y="256">Crop spraying from the air, 2004</text>`);
+  m += layer("forest_amb", [[2006.3, INF]], `<path d="M240 420 L720 400 L740 490 L260 496 Z" fill="url(#trees)"/><text class="t-off" x="480" y="392">Ambassadors' Forest (JNF)</text>`);
+  m += layer("forest_god", [[2009.5, INF]], `<path d="M20 210 L120 220 L130 380 L24 400 Z" fill="url(#trees)"/><text class="t-off" x="24" y="420">GOD TV Forest</text>`);
+  m += layer("archives", [[2006.9, 2012.25]], `<text class="t-blue" x="772" y="512" text-anchor="end">al-Uqbi archive · Yiftachel archive</text>`);
+  let ila = `<rect class="m-off" x="300" y="170" width="340" height="220"/>`; for (let x = 300; x <= 640; x += 68) ila += `<line class="m-off" x1="${x}" y1="390" x2="${x}" y2="398"/>`;
+  m += layer("ila", [[2007.4, 2007.9]], ila + `<text class="t-off" x="300" y="162">ILA aerial · 1:5,000 · 2007</text>`);
+  m += layer("ruins", [[2010.57, INF]], HP.map(([x, y]) => `<path class="m-ground" d="M${x - 5} ${y - 5}l10 10M${x + 5} ${y - 5}l-10 10"/>`).join("") + `<text class="t-g" x="372" y="226">ruins</text>`);
+  m += layer("shelter", [[2010.57, INF]], `<rect class="m-ground-f" x="520" y="270" width="9" height="7"/><rect class="m-ground-f" x="436" y="272" width="9" height="7"/>`);
+  const cam = (x, y) => `<circle class="m-blue" cx="${x}" cy="${y}" r="7"/><circle class="m-blue-f" cx="${x}" cy="${y}" r="2.5"/>`;
+  m += layer("act", [[2010.29, 2011.0]], cam(430, 220) + cam(380, 300) + cam(560, 260) + `<text class="t-blue" x="574" y="256">witness cameras</text>`);
+  m += layer("sheikh", [[2011.7, 2012.1]], `<rect class="m-blue" x="160" y="110" width="520" height="320" transform="rotate(-4 420 270)"/><text class="t-blue" x="170" y="104">Desert Bloom frame, 2011</text>`);
+  m += layer("resident", [[2014.2, 2015.0]], cam(470, 340) + `<text class="t-blue" x="482" y="345">resident's camera</text>`);
+  let rings = ""; [[470, 220], [400, 380], [560, 320]].forEach(([x, y]) => rings += `<circle class="m-blue" cx="${x}" cy="${y}" r="5"/><circle class="m-blue" cx="${x}" cy="${y}" r="12" opacity=".6"/><circle class="m-blue" cx="${x}" cy="${y}" r="20" opacity=".3"/>`);
+  m += layer("testimony", [[2016.0, 2016.5], [2018.55, 2018.65]], rings + `<text class="t-blue" x="586" y="324">testimony</text>`);
+  let kite = `<path class="m-blue" d="M330 350 C 360 250, 430 210, 480 234 S 600 270, 580 340 S 470 400, 420 360 S 350 320, 400 280" stroke-dasharray="2 5"/>`;
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; const x = 470 + Math.cos(a) * (96 + (i % 3) * 10), y = 285 + Math.sin(a) * (66 + (i % 2) * 8); kite += `<rect class="m-blue" x="${(x - 4).toFixed(1)}" y="${(y - 4).toFixed(1)}" width="8" height="8"/>`; }
+  m += layer("kite", [[2016.0, 2018.95]], kite + `<text class="t-blue" x="300" y="366">kite camera positions</text>`);
+  let ck = `<circle class="m-blue" cx="226" cy="300" r="26" stroke-dasharray="3 4"/>`; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; ck += `<rect class="m-blue" x="${(226 + Math.cos(a) * 34 - 4).toFixed(1)}" y="${(300 + Math.sin(a) * 34 - 4).toFixed(1)}" width="8" height="8"/>`; }
+  m += layer("cist_kite", [[2016.8, 2016.9]], ck + `<text class="t-blue" x="190" y="252">kite over the cistern</text>`);
+  let pc = ""; for (let i = 0; i < 560; i++) { const c = [[481, 280, 58, 34], [360, 350, 26, 18], [571, 227, 28, 16]][i % 3]; pc += `<rect class="m-blue-f" x="${(c[0] + (R() + R() - 1) * c[2]).toFixed(1)}" y="${(c[1] + (R() + R() - 1) * c[3]).toFixed(1)}" width="1.5" height="1.5" opacity="${(0.25 + R() * 0.6).toFixed(2)}"/>`; }
+  m += layer("pointcloud", [[2016.6, 2018.95]], pc + `<text class="t-blue" x="300" y="402">point clouds</text>`);
+  m += layer("platform", [[2017.4, 2017.6], [2018.55, 2018.65]], `<rect class="m-blue" x="40" y="140" width="210" height="44" rx="6"/><text class="t-blue" x="52" y="167">naqab.org: navigable platform</text>`);
+  m += layer("pixels", [[2017.8, 2017.86], [2020.5, 2021.0]], `<rect x="60" y="50" width="700" height="460" fill="url(#pix)"/><text class="t-off" x="410" y="42" text-anchor="middle">Satellite pixel grid</text>`);
+  m += layer("evidence", [[2021.6, INF]], `<circle class="m-blue" cx="481" cy="280" r="46" stroke-width="1.6"/><circle class="m-blue" cx="481" cy="280" r="58" opacity=".35"/><text class="t-blue" x="430" y="214">Evidence: older than the state</text>`);
+  svg.innerHTML = m;
+  const layerEls = [...svg.querySelectorAll("[data-l]")];
+  const drawMap = t => layerEls.forEach((g, i) => g.classList.toggle("off", !within(t, layers[i].ranges)));
+
+  /* ---------- sparkline ---------- */
+  const sp = document.getElementById("spark");
+  const x0 = 2010.4, x1 = 2026.7, ymax = 250;
+  const sx = t => (t - x0) / (x1 - x0) * 400, sy = v => 40 - v / ymax * 38;
+  let d = `M${sx(x0)} ${sy(0)}`, prev = 0;
+  DEMO.forEach(([t, v]) => { d += ` L${sx(t).toFixed(1)} ${sy(prev).toFixed(1)} L${sx(t).toFixed(1)} ${sy(v).toFixed(1)}`; prev = v; });
+  d += ` L${sx(x1)} ${sy(prev)}`;
+  sp.innerHTML = `<line x1="0" y1="40" x2="400" y2="40" stroke="#222226"/><path d="${d}" fill="none" stroke="#B4B4AF" stroke-width="1.5" vector-effect="non-scaling-stroke"/><line id="sp-l" x1="0" x2="0" y1="0" y2="40" stroke="#FF4538" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
+  const spl = document.getElementById("sp-l"), spv = document.getElementById("sp-v");
+  function drawSpark(t) {
+    let v = 0; DEMO.forEach(([tt, vv]) => { if (tt <= t + 0.001) v = vv; });
+    if (t < 2010.57) { spl.setAttribute("opacity", 0); spv.innerHTML = `0<small>demolitions start 27 Jul 2010</small>`; }
+    else { spl.setAttribute("opacity", 1); const x = sx(Math.min(t, x1)); spl.setAttribute("x1", x); spl.setAttribute("x2", x); spv.innerHTML = `${v}<small>demolitions so far</small>`; }
+  }
+
+  /* ---------- track ---------- */
+  const rail = document.getElementById("rail"), track = document.getElementById("track");
+  const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+  const PROV = {
+    "media/survey-1940s.jpg": "Map · 1940s",
+    "media/ila-aerial-2007.jpg": "Aerial photo · 2007",
+    "media/village-apr-2010.jpg": "Photo · 17 Apr 2010",
+    "media/protest-may-2010.jpg": "Photo · 12 May 2010",
+    "media/demolished-jul-2010.jpg": "Photo · 4 days later",
+    "media/yiftachel-jul-2010.jpg": "Photo · 31 Jul 2010",
+    "media/abu-madegam-2014.jpg": "Photo · 21 Apr 2014",
+    "media/shelter-2025.jpg": "Photo · Feb 2025",
+    "media/cemetery-2026.jpg": "Photo · 25 Jul 2026",
+    "media/truth-commission-2014.jpg": "Video still · 2014"
+  };
+  const NOPHOTO = { 1914: "Diagram · no photo from 1914", 1945.01: "Diagram · prints in archive" };
+  const prov = e => e.img ? PROV[e.img] : (NOPHOTO[e.t] || "Diagram");
+  const K = { "5 Jan 1945": "2,827 photos", "1948": "90% expelled", "Nov 1951": "0 written orders", "1954": "1952 cut-off", "1998–2000": "2 NIS/dunam", "2004": "banned 2007", "Late 2006": "6 claims", "2009": "1M trees", "17 Apr 2010": "46 buildings", "27 Jul 2010": "1,300 police", "31 Jul 2010": "4 demolitions", "Oct 2011": "48 photos", "15 Mar 2012": "₪50,000", "Apr 2013": "49th", "21 Apr 2014": "66th", "Late 2014": "testimony", "1 Jan 2016": "92nd", "Sep 2016": "1000s of frames", "27 Jun 2017": "15:13 film", "31 Oct 2017": "3 image types", "Mar–Apr 2018": "2 programmes", "9 Aug 2018": "19:35 film", "Sep 2019": "162nd", "26 Sep 2019": "4 films", "22 Aug 2021": "older than 1948", "31 Jan 2022": "1951 letters", "Jun 2023": "219th", "Feb 2025": "236th", "19 Mar 2025": "21 shows", "24 Dec 2025": "244th", "Jul 2026": "249th" };
+  const fig = e => { const k = K[e.date] || e.n; return (e.date.includes(k) || k === e.date || k === "IDFA") ? "" : k; };
+  const visual = (e, i) => e.img ? `<img src="${e.img}" alt="" loading="lazy">` : glyph(e.glyph, i, (e.glyph === "count" || e.glyph === "law") ? e.n : "");
+  const ERAS = [[0, "Before the state"], [1948, "Expulsion and confiscation"], [1990, "Return"], [2010.5, "Demolitions"], [2015, "Counter-forensics"], [2022, "Now"]];
+  const eraOf = t => { let n = ERAS[0][1]; ERAS.forEach(([a, b]) => { if (t >= a) n = b; }); return n; };
+  let html = `<div class="spacer"></div>`;
+  E.forEach((e, i) => {
+    const era = eraOf(e.t), newEra = i === 0 || era !== eraOf(E[i - 1].t);
+    if (i > 0) { const dy = e.t - E[i - 1].t; html += `<div class="gap"><span>${dy >= 1 ? "+" + Math.round(dy) + "y" : ""}</span></div>`; }
+    html += `<button class="card${newEra ? " era-start" : ""}" type="button" data-i="${i}" aria-label="${esc(e.date + ": " + e.title)}">${newEra ? `<span class="era-tag">${era}</span>` : ""}<div class="thumb">${visual(e, i)}${e.fa ? '<span class="badge">FA</span>' : ""}<span class="prov${e.img ? " photo" : ""}">${prov(e)}</span></div><div class="meta"><span class="d">${esc(e.date)}<b>${esc(fig(e))}</b></span><span class="ti">${esc(e.title)}</span></div><div class="pin"><i class="dot k-${e.kind}"></i></div></button>`;
+  });
+  rail.innerHTML = html + `<div class="spacer"></div>`;
+  const cards = [...rail.querySelectorAll(".card")];
+
+  /* ---------- panel ---------- */
+  const $ = id => document.getElementById(id);
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  /* time axis */
+  const A0 = 1855, A1 = 2027, ax = $ => (($ - A0) / (A1 - A0) * 100);
+  const axisEl = document.getElementById("axis");
+  let axh = "";
+  [1858, 1900, 1950, 2000, 2026].forEach(y => axh += `<span class="yr" style="left:${ax(y)}%">${y}</span>`);
+  E.forEach(e => axh += `<span class="tick" style="left:${ax(e.t)}%"></span>`);
+  axisEl.insertAdjacentHTML("beforeend", axh);
+  const ticks = [...axisEl.querySelectorAll(".tick")];
+  const TL = { video: "VIDEO", image: "IMAGE", doc: "DOC", web: "WEB", fa: "FA" };
+  let active = -1;
+  function setActive(i) {
+    if (i === active) return; active = i;
+    const e = E[i];
+    cards.forEach((c, k) => c.classList.toggle("active", k === i));
+    $("p-idx").textContent = `${i + 1} of ${E.length}`;
+    $("p-kind").textContent = KIND[e.kind];
+    $("p-tags").innerHTML = (e.fa ? `<span class="pill fa">From FA's page</span>` : "") + (e.ctx ? ` <span class="pill ctx">Context</span>` : "");
+    $("p-date").textContent = e.date; $("p-sub").textContent = e.sub;
+    $("p-title").textContent = e.title; $("p-text").textContent = e.text;
+    $("a1").textContent = e.who;
+    $("a2").innerHTML = e.where.map(w => `<span class="chip v">${{ ORBIT: "Orbit", AIR: "Aircraft", KITE: "Kite", GROUND: "Ground", BELOW: "Below ground", PAPER: "Paper & archive" }[w]}</span>`).join("") + esc(e.whereText);
+    $("a3").textContent = e.tools.join(" · ");
+    $("a4").textContent = e.cant;
+    $("p-media").innerHTML = e.media.map(md => `<li><a href="${md.u}" target="_blank" rel="noopener"><span class="t ${md.k}">${TL[md.k]}</span><span><span class="l">${esc(md.l)}</span><span class="by">${esc(md.by)}</span></span></a></li>`).join("");
+    $("p-src").innerHTML = e.src.map(s => `<a href="${s[1]}" target="_blank" rel="noopener">${esc(s[0])}</a>`).join(" · ");
+    $("r-off").textContent = e.off; $("r-mem").textContent = e.mem;
+    $("m-year").textContent = e.date;
+    document.querySelectorAll(".rung").forEach(r => r.classList.toggle("on", e.where.includes(r.dataset.v)));
+    drawMap(e.t); drawSpark(e.t);
+    $("prev").disabled = i === 0; $("next").disabled = i === E.length - 1;
+    if (window.innerWidth > 980) $("panel").scrollTop = 0;
+    if (!reduce) ["head-block", "questions", "p-text"].forEach(c => { const el = document.getElementById(c) || document.querySelector("." + c); if (el) el.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 240, easing: "ease-out" }); });
+    ticks.forEach((tk, k) => tk.classList.toggle("on", k === i));
+    $("axis").setAttribute("aria-valuenow", Math.round(e.t)); $("axis").setAttribute("aria-valuetext", e.date);
+    try { history.replaceState(null, "", "#record-" + (i + 1)); } catch (err) {}
+  }
+  let target = 0, steering = false, stT = 0;
+  function centreOf(i, smooth) {
+    target = i; steering = true; clearTimeout(stT); stT = setTimeout(() => { steering = false; }, 3000);
+    const c = cards[i];
+    track.scrollTo({ left: c.offsetLeft + c.offsetWidth / 2 - track.clientWidth / 2, behavior: smooth && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "auto" });
+  }
+  let ticking = false;
+  function onScroll() {
+    ticking = false;
+    const mid = track.scrollLeft + track.clientWidth / 2;
+    let best = 0, bd = Infinity;
+    cards.forEach((c, k) => { const dd = Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid); if (dd < bd) { bd = dd; best = k; } });
+    setActive(best);
+  }
+  track.addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } });
+  rail.addEventListener("click", ev => { const c = ev.target.closest(".card"); if (c) centreOf(+c.dataset.i, true); });
+  const wheel = ev => { if (Math.abs(ev.deltaY) > Math.abs(ev.deltaX) && window.innerWidth > 980) { steering = false; track.scrollLeft += ev.deltaY; ev.preventDefault(); } };
+  track.addEventListener("wheel", wheel, { passive: false });
+  $("mapcol").addEventListener("wheel", wheel, { passive: false });
+  const go = dl => centreOf(Math.max(0, Math.min(E.length - 1, (steering ? target : active) + dl)), true);
+  $("prev").addEventListener("click", () => go(-1)); $("next").addEventListener("click", () => go(1));
+  document.addEventListener("keydown", ev => {
+    if (!$("intro").hidden && ev.key === "Escape") { $("intro").hidden = true; return; }
+    if (!$("lensview").hidden) { if (ev.key === "Escape") $("lensview").hidden = true; return; }
+    if (!$("arch").hidden) { if (ev.key === "Escape") closeArch(); return; }
+    if (ev.target.closest && ev.target.closest("input,textarea")) return;
+    if (ev.key === "ArrowRight") { go(1); ev.preventDefault(); }
+    if (ev.key === "ArrowLeft") { go(-1); ev.preventDefault(); }
+  });
+
+  /* ---------- archive overlay ---------- */
+  const TEAM = [["Eyal Weizman", "Principal investigator", "eyal-weizman"], ["Ariel Caine", "Project & research coordinator", "ariel-caine"], ["Samaneh Moafi", "Video editing", "samaneh-moafi"], ["Franc Camps-Febrer", "Platform design & development", "franc-camps-febrer"], ["Lachlan Kermode", "Platform design & development", "lachie-kermode"], ["Nathan Su, Sebastian Tiew, Guillaime De Vore", "Research", "nathan-su"], ["Christina Varvia, Sarah Nankivell", "Project support", "christina-varvia"], ["Debbie Farber, Umar al-Ghubari, Rana Gnayem, Lotte Bjerg Thomsen", "Zochrot team", "debbie-farber"], ["Nuri al-Uqbi, Aziz al-Turi, Sayakh al-Turi", "The village of al-Araqib", "aziz-al-turi"], ["Hagit Keysar", "Public Lab", "hagit-keysar"], ["Prof. Oren Yiftachel", "Extended team", "prof-oren-yiftachel"], ["Miki Kratzman", "Bedouin Visual Archive Project", "miki-kratzman"], ["Shabtai Pinchevsky", "Drone footage", "shabtai-pinchevsky"]];
+  $("team").innerHTML = TEAM.map(([n, r, s]) => `<li><a href="https://forensic-architecture.org/about/team/member/${s}" target="_blank" rel="noopener">${n}</a><small>${r}</small></li>`).join("") + `<li>Princeton University Conflict Shoreline course; MA Forensic Architecture, Goldsmiths</li>`;
+  $("fa-imgs").innerHTML = Object.values(FAIMG).map(x => `<li><a href="${x.u}" target="_blank" rel="noopener">${esc(x.l.replace("FA image: ", ""))}</a><small>${esc(x.by)}</small></li>`).join("");
+  const EXH = [["2016-05-28", "Forensic Architecture at Venice Architecture Biennale 2016", "Giardini, Venice", "reporting-front"], ["2017-04-28", "Towards an Investigative Aesthetics", "MACBA, Barcelona", "forensic-architecture-towards-an-investigative-aesthetics-2"], ["2017-09-09", "Hacia una Estética Investigativa", "MUAC, Mexico City", "muac"], ["2017-10-14", "Fruit of Sleep, Sharjah Biennial 13", "Beirut", "fruit-of-sleep"], ["2017-10-31", "Ground Truth: The al-Araqib Museum of Struggle", "REAKTOR, Vienna", "ground-truth-the-al-araqib-museum-of-struggle"], ["2017-10-31", "The Future of Demonstration", "REAKTOR, Vienna", "the-future-of-demonstration"], ["2018-02-16", "Archaeology of the Present", "White Box, Friedrichshafen", "white-box"], ["2018-03-07", "Counter Investigations", "ICA, London", "counter-investigations"], ["2018-03-17", "#WHATIF", "Kunsthal Charlottenborg, Copenhagen", "whatif"], ["2018-08-09", "Ground Truth: Testimonies of Destruction and Return", "Binyamin Gallery, Tel Aviv", "ground-truth-testimonies-of-destruction-and-return"], ["2018-09-26", "The Long Duration of a Split Second, Turner Prize 2018", "Tate Britain, London", "long-duration-split-second"], ["2018-10-10", "Ground Truth: Records of Dispossession, Destruction, and Return in the Naqab", "Columbia University, New York", "ground-truth-records-of-dispossession-destruction-and-return-in-the-naqab"], ["2019-03-23", "Vertiginous Data", "MMCA, Seoul", "vertiginous-data"], ["2019-06-19", "Inservitude", "Arc en Rêve, Bordeaux", "inservitude"], ["2019-07-21", "Violence, Fast and Slow", "Khalil Sakakini Cultural Center, Ramallah", "violence-fast-and-slow"], ["2019-09-28", "Violence, Fast and Slow", "State of Concept, Athens", "violence-fast-and-slow-at-state-of-concept-athens"], ["2019-11-20", "Focus: It Still Hurts, IDFA 2019", "Tolhuistuin, Amsterdam", "focus-it-still-hurts-at-idfa-2019"], ["2020-02-19", "True to Scale", "Miami Dade College, Miami", "forensic-architecture-true-to-scale"], ["2021-04-20", "Agitation Co-op", "Temple Bar Gallery, Dublin", "agitation-co-op"], ["2021-09-11", "Palestine from Above", "Qattan Foundation, Ramallah", "palestine-from-above"], ["2025-03-19", "Palestine from Above", "ANAMED Gallery, Istanbul", "palestine-from-above-2"]];
+  $("exh").innerHTML = EXH.map(([d, t, v, s]) => `<li><a href="${FAX + s}" target="_blank" rel="noopener">${t}</a><small>${d} · ${v}</small></li>`).join("");
+  const EVS = [["2016-01-01", "Event: Ground Truth, al-Araqib", FAE + "ground-truth"], ["2017-10-31", "Event: The al-Araqib Museum of Struggle (workshop 'Civic Science and the View from Above', 1 Nov)", FAE + "the-al-araqib-museum-of-struggle"], ["2018-04-07", "Event: Operative Models, ICA", FAE + "operative-models"], ["2018-10-10", "Event: Ground Truth at the Italian Academy, New York", FAE + "ground-truth-testimonies-of-destruction-and-return-in-al-araqib"], ["2019-09-26", "Event: Violence, Slow and Fast, Gaza City", FAE + "violence-slow-and-fast"], ["2015-06-01", "Publication: The Conflict Shoreline", "https://forensic-architecture.org/programme/publications#2044"], ["2017-05-01", "Publication: Violence at the Threshold of Detectability", "https://forensic-architecture.org/programme/publications#forensic-architecture-violence-at-the-threshold-of-detectability"], ["2019", "Publication: Ed 2, Architecture of Disaster", "https://forensic-architecture.org/programme/publications#ed-2-architecture-of-disaster"], ["2019", "Publication: The Rural", "https://forensic-architecture.org/programme/publications#the-rural"], ["2022-01-31", "Press: Haaretz, Documents reveal Israel's intent to forcibly expel the Bedouin", "https://www.haaretz.com/israel-news/.premium.MAGAZINE-documents-reveal-israel-s-intent-to-forcibly-expel-bedouin-from-their-lands-1.10579891"], ["Related", "Investigations: Conflict Shorelines · Herbicidal Warfare in Gaza · Sheikh Jarrah", "https://forensic-architecture.org/investigation/conflict-shorelines"]];
+  $("evs").innerHTML = EVS.map(([d, t, u]) => `<li><a href="${u}" target="_blank" rel="noopener">${t}</a><small>${d}</small></li>`).join("");
+  const seen = new Set();
+  $("credits").innerHTML = E.filter(e => e.img && !seen.has(e.img) && seen.add(e.img)).map(e => `<li><a href="${e.capu}" target="_blank" rel="noopener">${esc(e.cap)}</a></li>`).join("");
+  const openArch = () => { $("arch").hidden = false; $("arch-close").focus(); };
+  const closeArch = () => { $("arch").hidden = true; $("arch-open").focus(); };
+  $("arch-open").addEventListener("click", openArch); $("arch-close").addEventListener("click", closeArch);
+  $("arch").addEventListener("click", ev => { if (ev.target.id === "arch") closeArch(); });
+
+  /* lenses */
+  let lens = 0;
+  const QN = ["", "Who documents?", "From where?", "With what tools?", "Who can't?"];
+  const VN = { ORBIT: "Orbit", AIR: "Aircraft", KITE: "Kite", GROUND: "Ground", BELOW: "Below ground", PAPER: "Paper & archive" };
+  const answer = (e, q) => q === 1 ? e.who : q === 2 ? e.where.map(w => VN[w]).join(" · ") + ". " + e.whereText : q === 3 ? e.tools.join(" · ") : e.cant;
+  const legendHTML = $("track-legend").innerHTML;
+  function setLens(q) {
+    lens = lens === q ? 0 : q;
+    document.querySelectorAll(".lenses button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.lens === lens)));
+    cards.forEach((c, k) => { const ti = c.querySelector(".ti"); ti.textContent = lens ? answer(E[k], lens) : E[k].title; c.classList.toggle("lensed", !!lens); });
+    $("qs").classList.toggle("lensed", !!lens);
+    document.querySelectorAll(".qrow").forEach(r => r.classList.toggle("focus", +r.dataset.q === lens));
+    $("track-legend").innerHTML = lens ? `<span class="lens-note">Reading every record through <b>${QN[lens]}</b> ·<button type="button" id="lens-all">See all ${E.length} answers</button>· press again to clear</span>` : legendHTML;
+    if (lens) $("lens-all").addEventListener("click", openLensList);
+    if (!reduce) cards.forEach(c => c.querySelector(".ti").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260 }));
+  }
+  document.querySelectorAll(".lenses button").forEach(b => b.addEventListener("click", () => setLens(+b.dataset.lens)));
+  function openLensList() {
+    $("lens-h").textContent = QN[lens];
+    let h = "", lastEra = "";
+    E.forEach((e, k) => { const era = eraOf(e.t); if (era !== lastEra) { h += `<h3>${era}</h3>`; lastEra = era; } h += `<button type="button" class="lrow" data-k="${k}"><span class="ld">${esc(e.date)}</span><span><span class="lt">${esc(e.title)}</span><span class="la">${esc(answer(e, lens))}</span></span></button>`; });
+    $("lens-list").innerHTML = h;
+    $("lensview").hidden = false; $("lens-close").focus();
+  }
+  const closeLensList = () => { $("lensview").hidden = true; };
+  $("lens-close").addEventListener("click", closeLensList);
+  $("lensview").addEventListener("click", ev => { const r = ev.target.closest(".lrow"); if (r) { closeLensList(); centreOf(+r.dataset.k, true); } else if (ev.target.id === "lensview") closeLensList(); });
+  document.addEventListener("keydown", ev => { if (!$("arch").hidden || !$("lensview").hidden) return; if (/^[1-4]$/.test(ev.key)) setLens(+ev.key); if (ev.key === "0" || (ev.key === "Escape" && lens)) setLens(lens); });
+
+  /* snap to the nearest record when scrolling stops */
+  let endT = 0;
+  const settle = () => {
+    if (active < 0) return;
+    if (steering) { if (active === target) { steering = false; clearTimeout(stT); } else { centreOf(target, true); } return; } const c = cards[active]; const off = c.offsetLeft + c.offsetWidth / 2 - (track.scrollLeft + track.clientWidth / 2); if (Math.abs(off) > 3) centreOf(active, true); };
+  track.addEventListener("scroll", () => { clearTimeout(endT); endT = setTimeout(settle, 160); });
+  ["wheel", "pointerdown", "touchstart"].forEach(t => track.addEventListener(t, () => { steering = false; }, { passive: true }));
+
+  /* time axis click */
+  const axisJump = clientX => { const r = axisEl.getBoundingClientRect(); const yr = A0 + (clientX - r.left) / r.width * (A1 - A0); let best = 0; E.forEach((e, k) => { if (Math.abs(e.t - yr) < Math.abs(E[best].t - yr)) best = k; }); centreOf(best, true); };
+  axisEl.addEventListener("click", ev => axisJump(ev.clientX));
+  axisEl.addEventListener("keydown", ev => {
+    const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[ev.key];
+    if (d) { go(d); ev.preventDefault(); ev.stopPropagation(); }
+    if (ev.key === "Home") { centreOf(0, true); ev.preventDefault(); }
+    if (ev.key === "End") { centreOf(E.length - 1, true); ev.preventDefault(); }
+  });
+
+  /* intro */
+  const intro = $("intro");
+  const closeIntro = (i) => { intro.hidden = true; try { localStorage.setItem("gt-intro-seen", "1"); } catch (err) {} if (i != null) centreOf(i, true); };
+  $("intro-start").addEventListener("click", () => closeIntro(0));
+  $("intro-open").addEventListener("click", () => { intro.hidden = false; $("intro-start").focus(); });
+  $("intro-jump").addEventListener("click", () => closeIntro(E.findIndex(e => e.date === "1 Jan 2016")));
+  let seenIntro = false; try { seenIntro = localStorage.getItem("gt-intro-seen") === "1"; } catch (err) {}
+
+  /* deep links */
+  const fromHash = () => { const mm = /^#record-(\d+)$/.exec(location.hash); return mm ? Math.max(0, Math.min(E.length - 1, +mm[1] - 1)) : -1; };
+  const start = fromHash();
+  if (seenIntro || start >= 0) intro.hidden = true;
+  window.addEventListener("hashchange", () => { const k = fromHash(); if (k >= 0 && k !== active) centreOf(k, true); });
+
+  setActive(Math.max(0, start));
+  requestAnimationFrame(() => centreOf(Math.max(0, start), false));
+  window.addEventListener("resize", () => centreOf(active, false));
+})();
+</script>

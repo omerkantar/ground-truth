@@ -1,0 +1,7 @@
+{
+  "name": "ground-truth",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./public" },
+  "routes": [{ "pattern": "ground-truth.oli.zone", "custom_domain": true }],
+  "workers_dev": false
+}
